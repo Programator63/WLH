@@ -1,4 +1,4 @@
-module lokal
+module github.com/Programator63/WLH
 
 go 1.26.5
 

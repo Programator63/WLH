@@ -1,11 +1,15 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -175,5 +179,65 @@ func TestSwapApp(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(filepath.Join(dst, ".wlh-update-*")); len(left) != 0 {
 		t.Errorf("остались временные файлы: %v", left)
+	}
+}
+
+// Каждая строка интерфейса переведена на все языки из ui/lang, с теми же подстановками, и лишних строк в словарях нет.
+func TestTranslations(t *testing.T) {
+	keys := map[string]bool{}
+	add := func(pattern, expr string, fix func(string) string) {
+		files, _ := filepath.Glob(pattern)
+		if len(files) == 0 {
+			t.Fatal("нет файлов: ", pattern)
+		}
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			b, _ := os.ReadFile(f)
+			for _, m := range regexp.MustCompile(expr).FindAllStringSubmatch(string(b), -1) {
+				keys[fix(m[1])] = true
+			}
+		}
+	}
+	same := func(s string) string { return s }
+	js := func(s string) string { return strings.ReplaceAll(s, `\'`, "'") }
+	add("*.go", `\btr\(("(?:[^"\\]|\\.)*")\)`, func(s string) string { u, _ := strconv.Unquote(s); return u })
+	add("*.m", `T\(@"([^"]*)"\)`, same)
+	add("ui/js/*.js", `\btr\('((?:[^'\\]|\\.)*)'`, js)
+	add("ui/js/pages/*.js", `\btr\('((?:[^'\\]|\\.)*)'`, js)
+	add("ui/index.html", `>([^<>]*[А-Яа-яЁё][^<>]*)<`, strings.TrimSpace)
+	add("ui/index.html", `(?:placeholder|title|aria-label)="([^"]*[А-Яа-яЁё][^"]*)"`, same)
+	if len(keys) < 200 {
+		t.Fatalf("найдено только %d строк — сломался поиск", len(keys))
+	}
+
+	slots := func(s string) []string { // подстановки: %s, %d, %w, {0}
+		m := regexp.MustCompile(`%[a-z]|\{\d\}`).FindAllString(s, -1)
+		slices.Sort(m)
+		return m
+	}
+	files, _ := filepath.Glob("ui/lang/*.json")
+	for _, f := range files {
+		b, _ := os.ReadFile(f)
+		dict := map[string]string{}
+		if err := json.Unmarshal(b, &dict); err != nil {
+			t.Fatal(f, ": ", err)
+		}
+		if dict["_name"] == "" {
+			t.Errorf("%s: нет названия языка (_name)", f)
+		}
+		for k := range keys {
+			if v, ok := dict[k]; !ok {
+				t.Errorf("%s: нет перевода для %q", f, k)
+			} else if !slices.Equal(slots(k), slots(v)) {
+				t.Errorf("%s: в переводе %q другие подстановки: %q", f, k, v)
+			}
+		}
+		for k := range dict {
+			if k != "_name" && !keys[k] {
+				t.Errorf("%s: лишняя строка %q", f, k)
+			}
+		}
 	}
 }

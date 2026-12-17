@@ -5,6 +5,7 @@ package main
 #cgo LDFLAGS: -framework Cocoa
 #include <stdlib.h>
 void wlhSetup(void *window);
+void wlhRelabel(void);
 */
 import "C"
 
@@ -15,6 +16,12 @@ import (
 
 // setupWindow оформляет окно и ставит значок в строку меню (см. tray_darwin.m).
 func setupWindow(w unsafe.Pointer) { C.wlhSetup(w) }
+
+// relabelMenu перестраивает главное меню после смены языка.
+func relabelMenu() { C.wlhRelabel() }
+
+//export goTr
+func goTr(s *C.char) *C.char { return C.CString(tr(C.GoString(s))) }
 
 //export goTrayItems
 func goTrayItems() *C.char {

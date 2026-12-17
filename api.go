@@ -1,0 +1,137 @@
+// HTTP API панели управления: общее состояние, защита и помощники ответов.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"maps"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+type siteView struct {
+	Site
+	Running  bool   `json:"running"`
+	Resolves bool   `json:"resolves"`
+	Status   string `json:"status"` // running | starting | stopped | crashed
+	Error    string `json:"error"`  // последняя строка вывода упавшего процесса
+}
+
+func reply(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, status int, err error) {
+	reply(w, status, map[string]string{"error": err.Error()})
+}
+
+// withSite находит сайт из пути и вызывает fn под mu.
+func withSite(fn func(s *Site) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		s := siteByID(r.PathValue("id"))
+		if s == nil {
+			mu.Unlock()
+			fail(w, http.StatusNotFound, errors.New(tr("Сайт не найден")))
+			return
+		}
+		out, err := fn(s)
+		mu.Unlock()
+		if err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		reply(w, http.StatusOK, out)
+	}
+}
+
+func setEnabled(on bool) http.HandlerFunc {
+	return withSite(func(s *Site) (any, error) {
+		setRunning(s, on)
+		return struct{}{}, nil
+	})
+}
+
+func routes() http.Handler {
+	mux := http.NewServeMux()
+	uiRoutes(mux)
+	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		views := make([]siteView, len(sites))
+		for i, s := range sites {
+			p := procs[s.ID]
+			v := siteView{Site: *s, Running: p != nil && p.cmd != nil, Resolves: true}
+			crashed := p != nil && p.crashed
+			if crashed && len(p.log) >= 2 {
+				v.Error = p.log[len(p.log)-2] // последняя строка перед «— процесс завершён»
+			}
+			v.Status = siteStatus(v.Running, crashed, false)
+			views[i] = v
+		}
+		fresh := false
+		for _, s := range sites {
+			name := s.Project
+			if name == "" {
+				name = tr("Общий")
+			}
+			if colors[name] == "" {
+				colors[name], fresh = pickColor(), true
+			}
+		}
+		if fresh {
+			saveColors()
+		}
+		cols := maps.Clone(colors)
+		type runtimeView struct {
+			Formula string `json:"formula"`
+			Kind    string `json:"kind"`
+			Version string `json:"version"` // пусто — не установлен
+		}
+		rts := []runtimeView{}
+		for _, f := range formulae {
+			v := runtimeView{Formula: f, Kind: formulaKind(f)}
+			if link, err := os.Readlink(optDir(f)); err == nil {
+				v.Version = filepath.Base(link)
+			}
+			rts = append(rts, v)
+		}
+		busy, blog := brewBusy, append([]string{}, brewLog...)
+		upd, upding := latest, updating
+		errs := append([]string{}, proxyErrs...)
+		mu.Unlock()
+		for i := range views { // DNS и проверка порта — вне блокировки
+			v := &views[i]
+			if v.Domain != "" {
+				v.Resolves = resolvesLocally(v.Domain)
+			}
+			if v.Running && (v.Port == 0 || listening(v.Port)) {
+				v.Status = "running"
+			}
+		}
+		found := map[string]bool{}
+		for k, e := range engines {
+			_, err := exec.LookPath(e.Bin)
+			found[k] = err == nil
+		}
+		reply(w, http.StatusOK, map[string]any{"colors": cols, "brew": brewBin != "", "runtimes": rts, "installing": busy, "installLog": blog, "engines": found, "sites": views, "proxyErrors": errs, "caTrusted": checkTrust(), "httpsPort": httpsPort, "dataDir": dataDir, "version": version, "update": upd, "updating": upding, "canUpdate": appBundle() != ""})
+	})
+	siteRoutes(mux)
+	projectRoutes(mux)
+	systemRoutes(mux)
+	// API запускает команды: не пускаем чужие сайты (CSRF) и подменённый Host (DNS rebinding)
+	allowed := map[string]bool{"127.0.0.1:" + strconv.Itoa(uiPort): true, "localhost:" + strconv.Itoa(uiPort): true}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if !allowed[r.Host] || (origin != "" && !allowed[strings.TrimPrefix(origin, "http://")]) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}

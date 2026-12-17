@@ -3,3 +3,4 @@ lokal
 dist/
 .unslop-anything/
 .DS_Store
+.idea/

@@ -7,6 +7,15 @@ extern char *goTrayItems(void); // строки «id \t состояние \t н
 extern void goTrayToggle(char *id);
 extern void goTrayAll(int start);
 extern void goTrayQuit(void);
+extern char *goTr(char *s);
+
+// T переводит строку меню на язык, выбранный в настройках.
+static NSString *T(NSString *s) {
+	char *raw = goTr((char *)s.UTF8String);
+	NSString *out = [NSString stringWithUTF8String:raw];
+	free(raw);
+	return out;
+}
 
 @interface WLHTray : NSObject <NSWindowDelegate, NSMenuDelegate>
 @property(strong) NSWindow *window;
@@ -38,7 +47,7 @@ static WLHTray *tray;
 // меню собирается заново при каждом открытии, чтобы состояния были свежими
 - (void)menuNeedsUpdate:(NSMenu *)m {
 	[m removeAllItems];
-	[self add:@"Открыть WLH" to:m action:@selector(show:)];
+	[self add:T(@"Открыть WLH") to:m action:@selector(show:)];
 	[m addItem:[NSMenuItem separatorItem]];
 	char *raw = goTrayItems();
 	NSString *text = [NSString stringWithUTF8String:raw];
@@ -51,7 +60,7 @@ static WLHTray *tray;
 		BOOL running = [f[1] isEqualToString:@"running"] || [f[1] isEqualToString:@"starting"];
 		total++;
 		up += running;
-		NSString *mark = [f[1] isEqualToString:@"crashed"] ? @" — упал" : @"";
+		NSString *mark = [f[1] isEqualToString:@"crashed"] ? T(@" — упал") : @"";
 		NSMenuItem *i = [[NSMenuItem alloc] initWithTitle:[f[2] stringByAppendingString:mark] action:@selector(toggle:) keyEquivalent:@""];
 		i.target = self;
 		i.representedObject = f[0];
@@ -59,16 +68,16 @@ static WLHTray *tray;
 		[rows addObject:i];
 	}
 	if (!total) {
-		[m addItemWithTitle:@"Сайтов и баз пока нет" action:nil keyEquivalent:@""];
+		[m addItemWithTitle:T(@"Сайтов и баз пока нет") action:nil keyEquivalent:@""];
 	} else {
-		[m addItemWithTitle:[NSString stringWithFormat:@"Работает %d из %d", up, total] action:nil keyEquivalent:@""];
+		[m addItemWithTitle:[NSString stringWithFormat:T(@"Работает %d из %d"), up, total] action:nil keyEquivalent:@""];
 		for (NSMenuItem *i in rows) [m addItem:i];
 		[m addItem:[NSMenuItem separatorItem]];
-		if (up < total) [self add:@"Запустить всё" to:m action:@selector(startAll:)];
-		if (up) [self add:@"Остановить всё" to:m action:@selector(stopAll:)];
+		if (up < total) [self add:T(@"Запустить всё") to:m action:@selector(startAll:)];
+		if (up) [self add:T(@"Остановить всё") to:m action:@selector(stopAll:)];
 	}
 	[m addItem:[NSMenuItem separatorItem]];
-	[self add:@"Завершить WLH" to:m action:@selector(quit:)];
+	[self add:T(@"Завершить WLH") to:m action:@selector(quit:)];
 }
 @end
 
@@ -83,23 +92,27 @@ static void appMenu(void) {
 	NSMenu *bar = [NSMenu new];
 	NSMenuItem *appItem = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
 	NSMenu *app = [[NSMenu alloc] initWithTitle:@"WLH"];
-	[app addItemWithTitle:@"Скрыть WLH" action:@selector(hide:) keyEquivalent:@"h"];
+	[app addItemWithTitle:T(@"Скрыть WLH") action:@selector(hide:) keyEquivalent:@"h"];
 	[app addItem:[NSMenuItem separatorItem]];
-	[app addItemWithTitle:@"Завершить WLH" action:@selector(quit:) keyEquivalent:@"q"].target = tray;
+	[app addItemWithTitle:T(@"Завершить WLH") action:@selector(quit:) keyEquivalent:@"q"].target = tray;
 	appItem.submenu = app;
 	NSMenuItem *editItem = [bar addItemWithTitle:@"" action:nil keyEquivalent:@""];
-	NSMenu *edit = [[NSMenu alloc] initWithTitle:@"Правка"];
-	[edit addItemWithTitle:@"Отменить" action:@selector(undo:) keyEquivalent:@"z"];
-	[edit addItemWithTitle:@"Повторить" action:@selector(redo:) keyEquivalent:@"Z"];
+	NSMenu *edit = [[NSMenu alloc] initWithTitle:T(@"Правка")];
+	[edit addItemWithTitle:T(@"Отменить") action:@selector(undo:) keyEquivalent:@"z"];
+	[edit addItemWithTitle:T(@"Повторить") action:@selector(redo:) keyEquivalent:@"Z"];
 	[edit addItem:[NSMenuItem separatorItem]];
-	[edit addItemWithTitle:@"Вырезать" action:@selector(cut:) keyEquivalent:@"x"];
-	[edit addItemWithTitle:@"Скопировать" action:@selector(copy:) keyEquivalent:@"c"];
-	[edit addItemWithTitle:@"Вставить" action:@selector(paste:) keyEquivalent:@"v"];
-	[edit addItemWithTitle:@"Выбрать всё" action:@selector(selectAll:) keyEquivalent:@"a"];
+	[edit addItemWithTitle:T(@"Вырезать") action:@selector(cut:) keyEquivalent:@"x"];
+	[edit addItemWithTitle:T(@"Скопировать") action:@selector(copy:) keyEquivalent:@"c"];
+	[edit addItemWithTitle:T(@"Вставить") action:@selector(paste:) keyEquivalent:@"v"];
+	[edit addItemWithTitle:T(@"Выбрать всё") action:@selector(selectAll:) keyEquivalent:@"a"];
 	[edit addItem:[NSMenuItem separatorItem]];
-	[edit addItemWithTitle:@"Закрыть окно" action:@selector(performClose:) keyEquivalent:@"w"];
+	[edit addItemWithTitle:T(@"Закрыть окно") action:@selector(performClose:) keyEquivalent:@"w"];
 	editItem.submenu = edit;
 	NSApp.mainMenu = bar;
+}
+
+void wlhRelabel(void) {
+	if (tray) dispatch_async(dispatch_get_main_queue(), ^{ appMenu(); });
 }
 
 void wlhSetup(void *w) {
