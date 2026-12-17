@@ -54,7 +54,6 @@
   "Порт уже занят другим сайтом": "Another site already uses this port",
   "Не удалось связаться с GitHub — проверьте интернет": "Could not reach GitHub — check your internet connection",
   "GitHub ответил: %s": "GitHub replied: %s",
-  "GitHub прислал непонятный ответ": "GitHub sent a reply WLH could not read",
   "Обновление само ставится только в WLH.app. Скачайте новую версию со страницы релизов: https://github.com/": "Updates install themselves only in WLH.app. Download the new version from the releases page: https://github.com/",
   "Обновление установлено, но перезапустить WLH не удалось — откройте программу заново: %w": "The update is installed, but WLH could not restart — open the app again: %w",
   "Нет прав на запись в папку программы (%s) — перенесите WLH.app в «Программы» или обновите вручную": "No permission to write to the app folder (%s) — move WLH.app to Applications or update by hand",

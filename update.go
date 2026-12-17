@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,7 +16,7 @@ import (
 // Обновления берутся из релизов GitHub. Это единственный запрос WLH в сеть: раз в 6 часов, без данных о пользователе.
 const (
 	repo        = "Programator63/WLH"
-	releaseAPI  = "https://api.github.com/repos/" + repo + "/releases/latest"
+	latestURL   = "https://github.com/" + repo + "/releases/latest"
 	assetPrefix = "https://github.com/" + repo + "/releases/download/" // обновление качается только отсюда
 	assetName   = "WLH-macos.zip"
 )
@@ -52,35 +51,23 @@ func newer(a, b string) bool {
 }
 
 func checkUpdate() error {
-	c := http.Client{Timeout: 15 * time.Second}
-	resp, err := c.Get(releaseAPI)
+	// Спрашиваем не API (у него лимит 60 запросов в час на адрес), а страницу последнего релиза:
+	// она перенаправляет на …/releases/tag/<версия>.
+	c := http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := c.Head(latestURL)
 	if err != nil {
 		return errors.New(tr("Не удалось связаться с GitHub — проверьте интернет"))
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound { // релизов ещё нет
-		return nil
-	}
-	if resp.StatusCode != http.StatusOK {
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusFound {
 		return fmt.Errorf(tr("GitHub ответил: %s"), resp.Status)
 	}
-	var rel struct {
-		Tag    string `json:"tag_name"`
-		Assets []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
-	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&rel); err != nil {
-		return errors.New(tr("GitHub прислал непонятный ответ"))
-	}
+	_, tag, found := strings.Cut(resp.Header.Get("Location"), "/releases/tag/")
 	mu.Lock()
 	defer mu.Unlock()
 	latest, latestAt = "", ""
-	for _, a := range rel.Assets {
-		if a.Name == assetName && strings.HasPrefix(a.URL, assetPrefix) && newer(rel.Tag, version) {
-			latest, latestAt = strings.TrimPrefix(rel.Tag, "v"), a.URL
-		}
+	if found && newer(tag, version) { // newer пропускает только версии из цифр и точек; без релизов тега в адресе нет
+		latest, latestAt = strings.TrimPrefix(tag, "v"), assetPrefix+tag+"/"+assetName
 	}
 	return nil
 }
