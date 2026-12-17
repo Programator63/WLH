@@ -1,0 +1,55 @@
+package main
+
+/*
+#cgo CFLAGS: -fobjc-arc
+#cgo LDFLAGS: -framework Cocoa
+#include <stdlib.h>
+void wlhSetup(void *window);
+*/
+import "C"
+
+import (
+	"strings"
+	"unsafe"
+)
+
+// setupWindow оформляет окно и ставит значок в строку меню (см. tray_darwin.m).
+func setupWindow(w unsafe.Pointer) { C.wlhSetup(w) }
+
+//export goTrayItems
+func goTrayItems() *C.char {
+	mu.Lock()
+	defer mu.Unlock()
+	var b strings.Builder
+	for _, s := range sites {
+		name := s.Name
+		if s.Domain != "" {
+			name = s.Domain
+		}
+		p := procs[s.ID]
+		b.WriteString(s.ID + "\t" + siteStatus(p != nil && p.cmd != nil, p != nil && p.crashed, true) + "\t" + strings.NewReplacer("\t", " ", "\n", " ").Replace(name) + "\n")
+	}
+	return C.CString(b.String())
+}
+
+//export goTrayToggle
+func goTrayToggle(id *C.char) {
+	mu.Lock()
+	defer mu.Unlock()
+	if s := siteByID(C.GoString(id)); s != nil {
+		p := procs[s.ID]
+		setRunning(s, p == nil || p.cmd == nil)
+	}
+}
+
+//export goTrayAll
+func goTrayAll(start C.int) {
+	mu.Lock()
+	defer mu.Unlock()
+	for _, s := range sites {
+		setRunning(s, start != 0)
+	}
+}
+
+//export goTrayQuit
+func goTrayQuit() { go stopAll() }

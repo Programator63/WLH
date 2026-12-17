@@ -826,15 +826,22 @@ func withSite(fn func(s *Site) (any, error)) http.HandlerFunc {
 	}
 }
 
+// setRunning запускает или останавливает сайт и запоминает это до следующего запуска WLH. Вызывается под mu.
+func setRunning(s *Site, on bool) {
+	p := procs[s.ID]
+	alive := p != nil && p.cmd != nil
+	if on && !alive {
+		startSite(s)
+	} else if !on && alive {
+		stopSite(s.ID)
+	}
+	s.Enabled = on
+	saveSites()
+}
+
 func setEnabled(on bool) http.HandlerFunc {
 	return withSite(func(s *Site) (any, error) {
-		if on {
-			startSite(s)
-		} else {
-			stopSite(s.ID)
-		}
-		s.Enabled = on // enabled = поднять при следующем запуске Lokal
-		saveSites()
+		setRunning(s, on)
 		return struct{}{}, nil
 	})
 }
@@ -1280,7 +1287,11 @@ func main() {
 	addr := "127.0.0.1:" + strconv.Itoa(uiPort)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		log.Fatal("панель управления: ", err) // скорее всего, Lokal уже запущен
+		// скорее всего, WLH уже запущен; из Finder вывода не видно, поэтому говорим окном
+		if os.Getenv("LOKAL_HEADLESS") == "" {
+			exec.Command("osascript", "-e", `display alert "WLH уже запущен" message "Порт панели `+strconv.Itoa(uiPort)+` занят: другая копия WLH уже работает. Закройте её и откройте программу снова."`).Run()
+		}
+		log.Fatal("панель управления: ", err)
 	}
 	go func() { log.Fatal(http.Serve(ln, routes())) }()
 
@@ -1290,7 +1301,7 @@ func main() {
 	}
 	w := webview.New(false)
 	w.SetTitle("WLH")
-	darkTitlebar(w.Window())
+	setupWindow(w.Window())
 	w.SetSize(1280, 800, webview.HintNone)
 	w.SetSize(1100, 720, webview.HintMin) // меньше панели не помещаются
 	w.Navigate("http://" + addr)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Собирает dist/WLH.app и dist/WLH-macos.zip. Версия — из git-тега или первым аргументом: ./build.sh 1.2.0
+# Собирает dist/WLH.app, установочный образ dist/WLH.dmg и архив dist/WLH-macos.zip (его скачивает само обновление). Версия — из git-тега или первым аргументом: ./build.sh 1.2.0
 # UNIVERSAL=1 — сборка сразу под Apple Silicon и Intel (нужна для релиза).
 set -eu
 cd "$(dirname "$0")"
@@ -37,4 +37,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force --deep -s - "$APP" # подпись без сертификата: без неё Apple Silicon программу не запустит
 (cd dist && ditto -c -k --keepParent WLH.app WLH-macos.zip)
-echo "Готово: $APP (версия $VERSION), dist/WLH-macos.zip"
+# образ для скачивания: открыл — перетащил программу в «Программы»
+mkdir dist/dmg && cp -R "$APP" dist/dmg/ && ln -s /Applications dist/dmg/Applications
+hdiutil create -quiet -volname WLH -srcfolder dist/dmg -ov -format UDZO dist/WLH.dmg
+rm -rf dist/dmg
+echo "Готово: $APP (версия $VERSION), dist/WLH.dmg, dist/WLH-macos.zip"
