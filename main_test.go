@@ -241,3 +241,21 @@ func TestTranslations(t *testing.T) {
 		}
 	}
 }
+
+// Лишний открывающий тег прятал диалоги друг в друга: окно подтверждения открывалось невидимым и блокировало страницу.
+func TestMarkup(t *testing.T) {
+	b, _ := os.ReadFile("ui/index.html")
+	html := string(b)
+	for _, tag := range []string{"dialog", "form", "main", "label", "select", "div"} {
+		if open, shut := len(regexp.MustCompile("<"+tag+`[\s>]`).FindAllString(html, -1)), strings.Count(html, "</"+tag+">"); open != shut {
+			t.Errorf("<%s>: открыто %d, закрыто %d", tag, open, shut)
+		}
+	}
+	seen := map[string]bool{}
+	for _, m := range regexp.MustCompile(` id="([^"]+)"`).FindAllStringSubmatch(html, -1) {
+		if seen[m[1]] {
+			t.Errorf("id %q встречается дважды", m[1])
+		}
+		seen[m[1]] = true
+	}
+}

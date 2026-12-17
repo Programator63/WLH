@@ -16,7 +16,7 @@ A macOS app that runs local sites, bots and databases. Like Laravel Herd, but wi
 
 1. Download [WLH.dmg](https://github.com/Programator63/WLH/releases/latest/download/WLH.dmg) and open it.
 2. Drag WLH to Applications.
-3. First launch: right-click the app → Open. The app is not signed with an Apple certificate, so macOS asks for confirmation. If macOS says the app is damaged, remove the download flag:
+3. First launch. The app is not signed with an Apple certificate, so macOS says it cannot verify it. Click Done, open System Settings → Privacy & Security and click Open Anyway at the bottom. On macOS 14 and older, right-click the app → Open is enough. The same in one command:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/WLH.app
