@@ -1,0 +1,40 @@
+#!/bin/sh
+# Собирает dist/WLH.app и dist/WLH-macos.zip. Версия — из git-тега или первым аргументом: ./build.sh 1.2.0
+# UNIVERSAL=1 — сборка сразу под Apple Silicon и Intel (нужна для релиза).
+set -eu
+cd "$(dirname "$0")"
+VERSION=${1:-$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0)}
+VERSION=${VERSION#v}
+APP=dist/WLH.app
+FLAGS="-s -w -X main.version=$VERSION"
+
+rm -rf dist && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+if [ "${UNIVERSAL:-}" = 1 ]; then
+  CGO_ENABLED=1 GOARCH=arm64 go build -ldflags "$FLAGS" -o dist/wlh-arm64 .
+  CGO_ENABLED=1 GOARCH=amd64 go build -ldflags "$FLAGS" -o dist/wlh-amd64 .
+  lipo -create -output "$APP/Contents/MacOS/wlh" dist/wlh-arm64 dist/wlh-amd64
+  rm dist/wlh-arm64 dist/wlh-amd64
+else
+  go build -ldflags "$FLAGS" -o "$APP/Contents/MacOS/wlh" .
+fi
+cp icon.icns "$APP/Contents/Resources/icon.icns"
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>WLH</string>
+  <key>CFBundleDisplayName</key><string>WLH</string>
+  <key>CFBundleIdentifier</key><string>com.programator63.wlh</string>
+  <key>CFBundleExecutable</key><string>wlh</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>
+PLIST
+codesign --force --deep -s - "$APP" # подпись без сертификата: без неё Apple Silicon программу не запустит
+(cd dist && ditto -c -k --keepParent WLH.app WLH-macos.zip)
+echo "Готово: $APP (версия $VERSION), dist/WLH-macos.zip"

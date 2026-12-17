@@ -1,0 +1,21 @@
+# Релиз собирается сам, когда в репозиторий приходит тег вида v1.2.0.
+# Архив WLH-macos.zip из релиза — то, что WLH скачивает при обновлении.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./... && go test ./...
+      - run: UNIVERSAL=1 ./build.sh "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" dist/WLH-macos.zip --title "WLH ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
