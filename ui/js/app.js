@@ -23,18 +23,46 @@ const url = s => `https://${s.domain}${state.httpsPort === 443 ? '' : ':' + stat
 const toggle = (s, key) => s.running ? btn(tr('Остановить'), key, () => act('POST', `sites/${s.id}/stop`), 'sm') : btn(tr('Запустить'), key, () => act('POST', `sites/${s.id}/start`), 'sm primary');
 const hostsNote = (s, key) => el('div', { className: 'note' }, tr('Домен {0} не указывает на этот компьютер, поэтому сайт по нему не откроется. ', s.domain),
   btn(tr('Добавить в /etc/hosts'), key, () => act('POST', `sites/${s.id}/hosts`), 'sm'));
+// зависимости проекта не установлены: WLH ставит их сам, вывод идёт в логи сайта
+const depsNote = (s, key) => el('div', { className: 'note', title: s.deps === 'composer' ? 'composer install' : 'npm install' }, el('b', {}, s.deps === 'composer' ? tr('Зависимости PHP не установлены') : tr('Зависимости Node.js не установлены')),
+  s.depsBusy ? el('span', { className: 'cap' }, tr('Ставится…')) : btn(tr('Установить'), key,
+    () => api('POST', `sites/${s.id}/deps`).then(() => { siteTab = 'logs'; location.hash = '#site/' + s.id; refresh(); }, e => alertBox(e.message)), 'sm'));
+// первая ячейка строки: логотип среды слева, справа название с версией и подпись; без среды место под логотип остаётся, чтобы названия стояли в столбик
+const who = (s, sub) => {
+  const tag = (s.runtime || s.kind) && rtTag(s.runtime, s.kind), logo = tag ? tag.querySelector('.logo') : null;
+  return el('td', {}, el('div', { className: 'who' }, logo || el('i', { className: 'logo' }), el('div', {}, el('strong', {}, s.name, tag), sub)));
+};
 const problems = (s, k) => [
+  s.deps && depsNote(s, k + ':deps'),
   s.status === 'crashed' && el('div', { className: 'note bad mono' }, s.error || tr('Процесс завершился с ошибкой — подробности в логах.')),
-  s.status === 'starting' && el('div', { className: 'note' }, tr('Процесс запущен, но порт {0} пока не отвечает.', s.port)),
+  s.status === 'starting' && s.port && el('div', { className: 'note' }, tr('Процесс запущен, но порт {0} пока не отвечает.', s.port)),
   !s.resolves && hostsNote(s, k + ':hosts')];
-const swatch = (name, key) => el('input', { type: 'color', className: 'sw', key, value: state.colors[name] || '#8c8c8c', title: tr('Цвет проекта'), ariaLabel: tr('Цвет проекта «{0}»', name),
-  onchange: e => act('POST', 'project', { name, color: e.target.value }) });
+// логотип проекта: загруженная картинка или буквы из названия в цвете проекта («Web Shop» → WS, «api» → AP)
+const initials = name => { const w = name.trim().split(/[\s._-]+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2))).toUpperCase(); };
+const plogo = (name, logo = state.logos[name], color = state.colors[name] || '#8c8c8c') => logo
+  ? el('img', { className: 'plogo', src: logo, alt: '' })
+  : el('i', { className: 'plogo', ariaHidden: 'true', style: { '--c': color } }, initials(name));
 // среды: формула Homebrew → понятное название; СУБД, из которых можно создать базу
-const RT = { php: 'PHP', node: 'Node.js', postgres: 'PostgreSQL', mysql: 'MySQL', redis: 'Redis' };
+const RT = { php: 'PHP', composer: 'Composer', node: 'Node.js', postgres: 'PostgreSQL', mysql: 'MySQL', redis: 'Redis' };
 const rtName = f => RT[f.split('@')[0].replace('postgresql', 'postgres')] + (f.includes('@') ? ' ' + f.split('@')[1] : tr(' — последняя'));
 const ready = kinds => state.runtimes.filter(r => r.version && kinds.includes(r.kind));
 // короткая метка версии: «PHP 8.2», а для «последней» — та, что установлена на деле
-const rtTag = f => { const v = state.runtimes.find(r => r.formula === f)?.version; return RT[f.split('@')[0].replace('postgresql', 'postgres')] + ' ' + (f.split('@')[1] || (v ? v.split('.').slice(0, 2).join('.') : '')); };
+// значок среды — официальный логотип языка или СУБД, набранный из точек (ui/js/logos.js); размер точки — по закрашенности клетки
+const logoCache = {};
+const chip = kind => {
+  const [color, rows] = LOGO[kind] || ['#8C8C8C', ['909', '090', '909']], w = rows[0].length, h = rows.length;
+  logoCache[kind] ||= 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" fill="${color}">` +
+    rows.flatMap((r, y) => [...r].map((c, x) => c < 2 ? '' : `<circle cx="${x + .5}" cy="${y + .5}" r="${(.16 + .3 * c / 9).toFixed(2)}"/>`)).join('') + '</svg>') + '")';
+  return el('i', { className: 'logo', ariaHidden: 'true', style: { 'background-image': logoCache[kind] } });
+};
+// метка среды у сайта или базы: чип и версия («последняя» — та, что установлена на деле); полное название — в подсказке
+const rtTag = (f, kind) => {
+  if (!f) return el('span', { className: 'tag', title: ENG[kind][0] }, chip(kind));
+  const k = f.split('@')[0].replace('postgresql', 'postgres'), v = state.runtimes.find(r => r.formula === f)?.version;
+  const ver = f.split('@')[1] || (v ? v.split('.').slice(0, 2).join('.') : '');
+  // метка среды — заодно быстрый переход к ней в «Средах»
+  return el('button', { type: 'button', className: 'tag', title: tr('{0} — открыть в «Средах»', RT[k] + ' ' + ver), ariaLabel: RT[k] + ' ' + ver, onclick: e => { e.stopPropagation(); goRuntime(f); } }, chip(k), ver);
+};
 const dbEngines = () => [...ready(Object.keys(ENG)).map(r => [`${r.kind}|${r.formula}`, `${rtName(r.formula)} (${r.version})`]),
   ...Object.keys(ENG).filter(k => state.engines[k] && !ready([k]).length).map(k => [k + '|', tr('{0} — из системы', ENG[k][0])])];
 // адрес подключения к базе не занимает место в таблице — копируется кнопкой
@@ -47,7 +75,7 @@ const selected = () => state?.sites.find(s => s.id === selId);
 
 // то, что нужно нескольким страницам; пересчитывается в render()
 let all = [], sites = [], dbs = [], sel = null, down = [];
-let setTab = 'general', siteTab = 'settings', siteShown = '';
+let setTab = 'general', rtKind = '', rtVer = '', rtTab = 'versions', rtExts = {}, siteTab = 'settings', siteShown = '';
 const up = list => list.filter(s => s.status === 'running').length;
 const trust = k => btn(tr('Доверять сертификату'), k, () => act('POST', 'trust'));
 const updateBtn = k => el('button', { className: 'btn sm primary', key: k, disabled: state.updating, onclick: installUpdate }, state.updating ? tr('Обновляю…') : tr('Обновить до {0}', state.update));
@@ -64,12 +92,12 @@ function route() {
 addEventListener('hashchange', route);
 
 async function refresh() {
-  try { state = await api('GET', 'state'); } catch { state = null; }
+  try { state = await api('GET', 'state'); showNotices(state.notices); } catch { state = null; }
   render();
 }
 
 function render() {
-  const key = JSON.stringify([state, selId, setTab, siteTab, page]);
+  const key = JSON.stringify([state, selId, setTab, rtKind, rtVer, rtTab, rtExts[rtVer], siteTab, page]);
   if (key === lastKey) return; // не перерисовываем без изменений
   lastKey = key;
   const focused = document.activeElement?.dataset?.key;
@@ -107,6 +135,7 @@ const flash = b => { const t = b.textContent; b.textContent = tr('Сохране
 const save = (f, errBox, id) => async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
+  for (const c of f.querySelectorAll('input[type=checkbox]')) d[c.name] = c.checked;
   try {
     await api('POST', 'sites', { ...d, id: id(), port: Number(d.port) || 0 });
     errBox.textContent = '';

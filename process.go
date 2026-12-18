@@ -3,8 +3,8 @@ package main
 
 import (
 	"net"
-	"os"
 	"os/exec"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -19,9 +19,14 @@ type proc struct {
 	crashed  bool
 }
 
+// встроенный сервер PHP пишет три строки на каждое соединение, а WLH раз в секунду проверяет порт — лог тонул бы в них
+var noiseRe = regexp.MustCompile(`\] 127\.0\.0\.1:\d+ (Accepted|Closing|Closed without sending a request.*)$`)
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
 func (p *proc) add(text string) {
 	for _, l := range strings.Split(text, "\n") {
-		if l != "" {
+		if l != "" && !noiseRe.MatchString(l) {
 			p.log = append(p.log, l)
 		}
 	}
@@ -48,26 +53,32 @@ func startSite(s *Site) {
 	if p.cmd != nil {
 		return
 	}
-	cmd := exec.Command("/bin/sh", "-c", s.Command)
+	line, cmd := s.Command, exec.Command("/bin/sh", "-c", s.Command)
+	if s.Server == "php" {
+		args, err := fpmCommand(s)
+		if err != nil {
+			p.add(tr("Ошибка запуска: ") + err.Error())
+			p.crashed = true
+			return
+		}
+		line, cmd = strings.Join(args, " "), exec.Command(args[0], args[1:]...)
+	}
 	cmd.Dir = s.Dir
-	cmd.Env = os.Environ()
-	if installed(s.Runtime) { // последний PATH побеждает
-		cmd.Env = append(cmd.Env, "PATH="+optDir(s.Runtime)+"/bin:"+optDir(s.Runtime)+"/sbin:"+os.Getenv("PATH"))
-	}
-	if s.Port != 0 {
-		cmd.Env = append(cmd.Env, "PORT="+strconv.Itoa(s.Port))
-	}
+	cmd.Env = siteEnv(s)
 	// своя группа процессов, чтобы остановка убивала и дочерние (npm -> node и т.п.)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stdout, cmd.Stderr = logWriter{p}, logWriter{p}
-	p.add("$ " + s.Command)
+	p.add("$ " + line)
 	p.stopping, p.crashed = false, false
 	if err := cmd.Start(); err != nil {
 		p.add(tr("Ошибка запуска: ") + err.Error())
 		p.crashed = true
 		return
 	}
-	done := make(chan struct{})
+	done, id, src := make(chan struct{}), s.ID, tr("Сайт")+" · "+s.Name
+	if s.Kind != "" {
+		src = tr("База") + " · " + s.Name
+	}
 	p.cmd, p.done = cmd, done
 	go func() {
 		err := cmd.Wait()
@@ -79,6 +90,13 @@ func startSite(s *Site) {
 		}
 		p.crashed = err != nil && !p.stopping
 		p.cmd = nil
+		if p.crashed {
+			last := err.Error()
+			if n := len(p.log); n >= 2 {
+				last = p.log[n-2]
+			}
+			notify("bad", src, tr("Процесс упал"), last, id)
+		}
 		mu.Unlock()
 		close(done)
 	}()

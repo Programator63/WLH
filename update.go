@@ -65,7 +65,13 @@ func checkUpdate() error {
 	_, tag, found := strings.Cut(resp.Header.Get("Location"), "/releases/tag/")
 	mu.Lock()
 	defer mu.Unlock()
+	was := latest
 	latest, latestAt = "", ""
+	defer func() {
+		if latest != "" && latest != was {
+			notify("info", "WLH", fmt.Sprintf(tr("Доступна версия %s"), latest), "", "")
+		}
+	}()
 	if found && newer(tag, version) { // newer пропускает только версии из цифр и точек; без релизов тега в адресе нет
 		latest, latestAt = strings.TrimPrefix(tag, "v"), assetPrefix+tag+"/"+assetName
 	}

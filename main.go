@@ -80,6 +80,9 @@ func main() {
 	if b, err := os.ReadFile(filepath.Join(dataDir, "colors.json")); err == nil {
 		json.Unmarshal(b, &colors) // повреждён — цвета просто выберутся заново
 	}
+	if b, err := os.ReadFile(filepath.Join(dataDir, "logos.json")); err == nil {
+		json.Unmarshal(b, &logos)
+	}
 	findBrew()
 	go loadFormulae()
 	if err := loadCA(); err != nil {

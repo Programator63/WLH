@@ -20,8 +20,27 @@ const api = async (method, url, body) => {
   return j;
 };
 // ошибка остаётся на экране, пока её не закроют или действие не удастся
-const alertBox = msg => { $('alert').firstChild.textContent = msg || ''; $('alert').hidden = !msg; };
-$('alert').lastChild.onclick = () => alertBox();
+// уведомления — стопкой справа сверху; ошибка висит, пока её не закроют, остальные уходят сами
+// сверху — откуда оно и когда, ниже — что случилось и подробность; у события сайта — переход к его логам
+const toast = (text, kind = 'ok', title = '', src = '', site = '') => {
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 260); };
+  if (!title) [title, text] = [text, ''];
+  const t = el('div', { className: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status' },
+    el('div', { className: 'src' }, el('span', {}, src || (kind === 'bad' ? tr('Ошибка') : 'WLH')), el('time', {}, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))),
+    el('b', {}, title), text && el('p', { className: 'mono' }, text),
+    site && el('button', { className: 'btn sm', onclick: () => { close(); openLogs(site); } }, tr('Открыть логи')),
+    el('button', { className: 'x', ariaLabel: tr('Закрыть'), onclick: close }, '×'));
+  $('toasts').prepend(t);
+  while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+  if (kind !== 'bad') setTimeout(close, 6000);
+};
+const alertBox = msg => { if (msg) toast(msg, 'bad'); };
+// события из ядра (упал сайт, кончилась установка): показываем только те, что случились после открытия окна
+let seenNotice = -1;
+const showNotices = list => {
+  if (seenNotice < 0) seenNotice = list.at(-1)?.id || 0;
+  for (const n of list) if (n.id > seenNotice) { seenNotice = n.id; toast(n.text, n.kind, n.title, n.src, n.site); }
+};
 const act = (method, url, body) => api(method, url, body).then(() => alertBox(), e => alertBox(e.message)).then(refresh);
 // confirm() в окне приложения не работает — свой диалог
 const ask = (title, text, yes) => new Promise(res => {

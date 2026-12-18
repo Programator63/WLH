@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -8,10 +10,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestValidate(t *testing.T) {
@@ -257,5 +261,178 @@ func TestMarkup(t *testing.T) {
 			t.Errorf("id %q встречается дважды", m[1])
 		}
 		seen[m[1]] = true
+	}
+}
+
+func TestRoute(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "files"), 0o755)
+	os.MkdirAll(filepath.Join(root, "admin"), 0o755)
+	for _, f := range []string{"index.php", "app.css", ".env", "admin/index.php", "api.php"} {
+		os.WriteFile(filepath.Join(root, f), nil, 0o644)
+	}
+	for _, c := range []struct {
+		path           string
+		front, listing bool
+		want           string
+	}{
+		{"/", true, false, "php /index.php"},
+		{"/app.css", true, false, "file app.css"},
+		{"/users/5", true, false, "php /index.php"},
+		{"/users/5", false, false, "404"},
+		{"/admin", true, false, "php /admin/index.php"},
+		{"/api.php/v1/x", false, false, "php /api.php /v1/x"},
+		{"/files", false, true, "file files"},
+		{"/files", false, false, "403"},
+		{"/.env", true, true, "404"},
+		{"/../../etc/passwd", false, false, "404"},
+	} {
+		file, script, info, code := route(root, c.path, c.front, c.listing)
+		got := strconv.Itoa(code)
+		if file != "" {
+			got = "file " + strings.TrimPrefix(file, root+"/")
+		} else if script != "" {
+			got = strings.TrimSpace("php " + script + " " + info)
+		}
+		if got != c.want {
+			t.Errorf("route(%q, front=%v, listing=%v) = %q, нужно %q", c.path, c.front, c.listing, got, c.want)
+		}
+	}
+	if _, err := iniLines("memory_limit = 512M\n; комментарий\n\ndisplay_errors=On"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := iniLines("memory_limit"); err == nil {
+		t.Error("строка без «=» должна быть ошибкой")
+	}
+}
+
+// Настоящий PHP-FPM, если он есть на машине: запрос проходит через FastCGI и возвращается с настройками сайта.
+func TestServePHP(t *testing.T) {
+	bin := ""
+	for _, p := range []string{"/opt/homebrew/opt/php/sbin/php-fpm", "/usr/local/opt/php/sbin/php-fpm"} {
+		if exists(p) {
+			bin = p
+		}
+	}
+	if bin == "" {
+		t.Skip("нет php-fpm")
+	}
+	old := dataDir
+	dataDir, _ = os.MkdirTemp("/tmp", "wlh") // короткий путь: у сокета предел около 100 символов
+	defer func() { os.RemoveAll(dataDir); dataDir = old }()
+	site := filepath.Join(dataDir, "site")
+	os.MkdirAll(site, 0o755)
+	os.WriteFile(filepath.Join(site, "index.php"), []byte(`<?php header("X-Test: 1"); http_response_code(201); echo $_SERVER["REQUEST_URI"], "|", ini_get("memory_limit"), "|", file_get_contents("php://input"), "|", $_SERVER["HTTPS"];`), 0o644)
+	s := Site{ID: "t", Name: "t", Dir: site, Front: true, PHPIni: "memory_limit = 321M"}
+	run := filepath.Dir(fpmSock(s.ID))
+	os.MkdirAll(run, 0o700)
+	conf := filepath.Join(run, "fpm.conf")
+	os.WriteFile(conf, []byte(fpmConf(&s, run)), 0o600)
+	cmd := exec.Command(bin, "-F", "-y", conf)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer cmd.Process.Kill()
+	for i := 0; i < 50 && !exists(fpmSock(s.ID)); i++ {
+		time.Sleep(100 * time.Millisecond)
+	}
+	w := httptest.NewRecorder()
+	servePHP(w, httptest.NewRequest("POST", "https://t.localhost/users/5?a=1", strings.NewReader("тело")), s)
+	if got := w.Body.String(); w.Code != 201 || w.Header().Get("X-Test") != "1" || got != "/users/5?a=1|321M|тело|on" {
+		t.Fatalf("ответ %d %q, заголовки %v", w.Code, got, w.Header())
+	}
+}
+
+// Установка своей среды: скачать, сверить сумму, распаковать. Источник — подставной сервер.
+func TestInstallOwn(t *testing.T) {
+	arch := "x64"
+	if runtime.GOARCH == "arm64" {
+		arch = "arm64"
+	}
+	name := "node-v26.1.0-darwin-" + arch + ".tar.gz"
+	src := t.TempDir()
+	os.MkdirAll(filepath.Join(src, "node/bin"), 0o755)
+	os.WriteFile(filepath.Join(src, "node/bin/node"), []byte("#!/bin/sh\n"), 0o755)
+	if out, err := exec.Command("/usr/bin/tar", "-czf", filepath.Join(src, name), "-C", src, "node").CombinedOutput(); err != nil {
+		t.Fatal(string(out))
+	}
+	data, _ := os.ReadFile(filepath.Join(src, name))
+	sum := sha256.Sum256(data)
+	sums := hex.EncodeToString(sum[:]) + "  " + name + "\n"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/index.json":
+			w.Write([]byte(`[{"version":"v27.0.0"},{"version":"v26.1.0"},{"version":"v26.0.0"}]`))
+		case "/v26.1.0/SHASUMS256.txt":
+			w.Write([]byte(sums))
+		case "/v26.1.0/" + name:
+			w.Write(data)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	oldDir, oldDist := dataDir, nodeDist
+	dataDir, nodeDist = t.TempDir(), srv.URL+"/"
+	defer func() { dataDir, nodeDist = oldDir, oldDist }()
+
+	if err := installOwn("node@26"); err != nil {
+		t.Fatal(err)
+	}
+	if !exists(filepath.Join(ownDir("node@26"), "bin/node")) || rtVersion("node@26") != "26.1.0" || !installed("node@26") {
+		t.Fatalf("среда не установлена: версия %q", rtVersion("node@26"))
+	}
+	sums = strings.Repeat("0", 64) + "  " + name + "\n"
+	if err := installOwn("node@26"); err == nil {
+		t.Error("чужая контрольная сумма должна быть ошибкой")
+	}
+	if rtVersion("node@26") != "26.1.0" {
+		t.Error("неудачная установка стёрла рабочую среду")
+	}
+	if _, _, err := resolve("node@99"); err == nil {
+		t.Error("несуществующая версия должна быть ошибкой")
+	}
+}
+
+func TestDepsNeeded(t *testing.T) {
+	dir := t.TempDir()
+	if got := depsNeeded(dir); got != "" {
+		t.Errorf("пустая папка: %q", got)
+	}
+	os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"devDependencies":{"vite":"^7"}}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "composer.json"), nil, 0o644)
+	os.Mkdir(filepath.Join(dir, "vendor"), 0o755) // пустая vendor — зависимостей всё ещё нет
+	if got := depsNeeded(dir); got != "composer" {
+		t.Errorf("нет autoload.php: %q", got)
+	}
+	os.WriteFile(filepath.Join(dir, "vendor", "autoload.php"), nil, 0o644)
+	if got := depsNeeded(dir); got != "npm" {
+		t.Errorf("нет node_modules: %q", got)
+	}
+	os.Mkdir(filepath.Join(dir, "node_modules"), 0o755)
+	if got := depsNeeded(dir); got != "" {
+		t.Errorf("всё на месте: %q", got)
+	}
+}
+
+func TestPHPSettings(t *testing.T) {
+	dataDir = t.TempDir()
+	os.WriteFile(filepath.Join(dataDir, "php.ini"), []byte("memory_limit = 1G\ndisplay_errors = On\n"), 0o600)
+	got := phpSettings(&Site{PHPIni: "memory_limit = 2G"})
+	if len(got) != 2 || got[0] != [2]string{"memory_limit", "2G"} || got[1][0] != "display_errors" {
+		t.Errorf("настройка сайта должна перекрыть общую: %v", got)
+	}
+	if env, err := envLines("# x\nA=1\n\nNODE_OPTIONS=--a=b"); err != nil || len(env) != 2 {
+		t.Errorf("envLines: %v %v", env, err)
+	}
+	if _, err := envLines("1A=x"); err == nil {
+		t.Error("имя с цифры должно быть ошибкой")
+	}
+}
+
+func TestSysLoad(t *testing.T) {
+	sysLoad()
+	if v := sysLoad(); v.Mem <= 0 || v.Mem > 1 || v.Disk <= 0 || v.Disk > 1 || v.CPU < 0 || v.CPU > 1 || v.MemTotal == 0 {
+		t.Errorf("нагрузка: %+v", v)
 	}
 }

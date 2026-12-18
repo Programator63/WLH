@@ -35,7 +35,15 @@
 <main class="page pg" data-p="settings" id="pageSettings"></main>
 <main class="page pg" data-p="site" id="pageSite" data-tab="logs">
   <div id="siteHead" style="display: contents"></div>
-  <pre class="log pane" data-t="logs" id="siteLog" tabindex="0" aria-label="Вывод процесса"></pre>
+  <div class="pane console" data-t="logs">
+    <pre class="log" id="siteLog" tabindex="0" aria-label="Вывод процесса"></pre>
+    <form id="cmdForm" class="cmdline">
+      <span class="mono" aria-hidden="true">$</span>
+      <input name="command" class="mono" placeholder="php artisan migrate" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Команда в папке сайта">
+      <button class="btn sm primary" id="cmdRun">Выполнить</button>
+      <button type="button" class="btn sm" id="cmdStop" hidden>Прервать</button>
+    </form>
+  </div>
   <div class="pane" data-t="settings" id="siteSettings"></div>
   <div class="pane" data-t="conn">
     <div id="connInfo" style="display: contents"></div>
@@ -63,7 +71,7 @@
   </div>
 </main>
 
-<div id="alert" role="alert" hidden><span></span><button class="btn sm">Закрыть</button></div>
+<div id="toasts" aria-live="polite"></div>
 
 <dialog id="editDialog">
   <form id="editForm">
@@ -79,17 +87,28 @@
     <label>Тип
       <select id="preset">
         <option value="">Своя команда (бот, воркер, что угодно)</option>
+        <option value="@php">PHP — сервер WLH: домен, HTTPS и настройки без команд</option>
         <option value="php -S 127.0.0.1:$PORT -t public">PHP — Laravel / Symfony (папка public)</option>
         <option value="php -S 127.0.0.1:$PORT">PHP — корень проекта</option>
         <option value="npm run dev -- --port $PORT">Node — npm run dev</option>
         <option value="npm start">Node — npm start (порт в переменной PORT)</option>
       </select>
     </label>
+    <input type="hidden" name="server">
     <label>Версия PHP или Node <select name="runtime"></select></label>
-    <label>Команда запуска <input name="command" class="mono" required placeholder="node bot.js" autocomplete="off" spellcheck="false"></label>
+    <label class="cmd">Команда запуска <input name="command" class="mono" required placeholder="node bot.js" autocomplete="off" spellcheck="false"></label>
     <div class="fields">
       <label>Домен <input name="domain" placeholder="site.test (необязательно)" autocomplete="off" spellcheck="false"></label>
-      <label style="flex: 0 0 130px">Порт <input name="port" type="number" min="1" max="65535" placeholder="8001"></label>
+      <label class="cmd" style="flex: 0 0 130px">Порт <input name="port" type="number" min="1" max="65535" placeholder="8001"></label>
+    </div>
+    <div class="srv">
+      <label>Папка сайта внутри проекта <input name="docroot" class="mono" placeholder="public" autocomplete="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" name="front"> Адреса без файла отправлять на index.php — для Laravel, Symfony, WordPress</label>
+      <label class="check"><input type="checkbox" name="listing"> Показывать список файлов, если в папке нет index</label>
+    </div>
+    <div class="tune">
+      <label class="phpset">Настройки PHP, по одной на строку <textarea name="phpini" class="mono" rows="4" placeholder="memory_limit = 512M&#10;upload_max_filesize = 64M&#10;display_errors = On" spellcheck="false" autocomplete="off"></textarea></label>
+      <label>Переменные окружения, по одной на строку <textarea name="env" class="mono" rows="3" placeholder="NODE_ENV=development&#10;NODE_OPTIONS=--max-old-space-size=4096" spellcheck="false" autocomplete="off"></textarea></label>
     </div>
     <p class="error" id="editError" role="alert"></p>
     <div class="foot">
@@ -106,6 +125,16 @@
     <div class="fields">
       <label>Название <input name="rename" required maxlength="60" autocomplete="off"></label>
       <label style="flex: 0 0 90px">Цвет <input name="color" type="color" style="height: 40px; padding: 4px"></label>
+    </div>
+    <div class="row" style="justify-content: flex-start; margin-bottom: 14px">
+      <span id="projLogoView" class="big"></span>
+      <button type="button" class="btn sm" id="projLogoPick">Загрузить логотип</button>
+      <button type="button" class="btn sm" id="projLogoDrop">Убрать</button>
+      <input type="file" id="projLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <div class="row" id="projAdd" style="justify-content: flex-start; margin-bottom: 14px">
+      <button type="button" class="btn sm" id="projAddSite">Добавить сайт</button>
+      <button type="button" class="btn sm" id="projAddDb">Добавить базу</button>
     </div>
     <p class="error" id="projError" role="alert"></p>
     <div class="foot">
@@ -146,6 +175,7 @@
 <script src="lang.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
+<script src="js/logos.js"></script>
 <script src="js/app.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/pages/overview.js"></script>

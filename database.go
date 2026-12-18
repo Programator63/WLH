@@ -17,7 +17,6 @@ import (
 
 // engines: базы данных — те же управляемые процессы, только команду и папку данных задаёт Lokal.
 // Команда выполняется в папке данных; при первом запуске создаёт в ней кластер.
-// shortcut: используются СУБД, уже установленные на компьютере (Homebrew); свои сборки не скачиваем.
 var engines = map[string]struct{ Title, Bin, Command string }{
 	"postgres": {"PostgreSQL", "postgres", `[ -f PG_VERSION ] || initdb -D . -U postgres --auth=trust -E UTF8 && exec postgres -D . -p $PORT -c listen_addresses=127.0.0.1`},
 	"mysql":    {"MySQL", "mysqld", `[ -d mysql ] || mysqld --initialize-insecure --datadir="$PWD" && exec mysqld --datadir="$PWD" --port=$PORT --bind-address=127.0.0.1 --socket="$PWD/mysql.sock" --mysqlx=OFF`},

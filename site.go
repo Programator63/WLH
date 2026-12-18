@@ -23,8 +23,15 @@ type Site struct {
 	Domain  string `json:"domain"` // пусто — без домена (бот, воркер)
 	Port    int    `json:"port"`   // 0 — без порта
 	Enabled bool   `json:"enabled"`
-	Runtime string `json:"runtime"` // формула Homebrew (php@8.3, node@22, postgresql@17); пусто — что найдётся в PATH
+	Runtime string `json:"runtime"` // среда из списка (php@8.3, node@22, postgresql@17); пусто — что найдётся в PATH
 	Kind    string `json:"kind"`    // пусто — сайт или своя команда; иначе ключ из engines (база данных)
+	// Server "php" — сайт отдаёт встроенный сервер WLH через PHP-FPM: команда и порт не нужны, настройки — в полях ниже.
+	Server  string `json:"server"`
+	DocRoot string `json:"docroot"` // папка внутри Dir, которую видно снаружи (public); пусто — сам Dir
+	Front   bool   `json:"front"`   // адреса, которым не нашлось файла, отправлять на index.php (Laravel, Symfony, WordPress)
+	Listing bool   `json:"listing"` // показывать список файлов в папке без index
+	PHPIni  string `json:"phpini"`  // настройки PHP строками «ключ = значение»
+	Env     string `json:"env"`     // переменные окружения процесса строками «ИМЯ=значение»
 	// Password — пароль главного пользователя базы (postgres, root; у Redis — общий). Пусто — вход без пароля.
 	// Хранится открыто в sites.json (права 600): это локальная база для разработки, пароль нужен интерфейсу для примеров подключения.
 	Password string `json:"password"`
@@ -47,11 +54,25 @@ func validate(s *Site, others []*Site) error {
 	if s.Runtime != "" && !installed(s.Runtime) {
 		return fmt.Errorf(tr("%s не установлен — поставьте его в настройках, на вкладке «Среды»"), s.Runtime)
 	}
-	if s.Command == "" {
+	if s.Server != "" && (s.Server != "php" || s.Kind != "") {
+		return errors.New(tr("Некорректные данные"))
+	}
+	if s.Command == "" && s.Server == "" {
 		return errors.New(tr("Укажите команду запуска"))
 	}
 	if st, err := os.Stat(s.Dir); !filepath.IsAbs(s.Dir) || err != nil || !st.IsDir() {
 		return errors.New(tr("Папка не найдена: ") + s.Dir)
+	}
+	if s.Server == "php" {
+		if err := validatePHP(s); err != nil {
+			return err
+		}
+	}
+	if _, err := iniLines(s.PHPIni); err != nil {
+		return err
+	}
+	if _, err := envLines(s.Env); err != nil {
+		return err
 	}
 	if s.Port < 0 || s.Port > 65535 {
 		return errors.New(tr("Порт должен быть числом 1–65535"))
@@ -64,7 +85,7 @@ func validate(s *Site, others []*Site) error {
 		if !domainRe.MatchString(s.Domain) || len(s.Domain) > 253 {
 			return errors.New(tr("Некорректный домен"))
 		}
-		if s.Port == 0 {
+		if s.Port == 0 && s.Server == "" {
 			return errors.New(tr("Для домена нужен порт, на котором слушает сайт"))
 		}
 	}
@@ -82,6 +103,8 @@ func validate(s *Site, others []*Site) error {
 // Цвет проекта: при первом появлении случайный из палитры, дальше — какой выберет пользователь. Хранится в colors.json.
 var (
 	colors  = map[string]string{}
+	logos   = map[string]string{} // свой логотип проекта: маленькая картинка строкой data:, хранится в logos.json
+	logoRe  = regexp.MustCompile(`^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$`)
 	palette = []string{"#FF7A1A", "#FFD21F", "#3DDC84", "#2EC5FF", "#7C6CFF", "#FF4FA3", "#00D5B0", "#B6F23C"}
 	colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 )
@@ -107,6 +130,9 @@ func pickColor() string {
 }
 
 func saveColors() {
+	if b, err := json.Marshal(logos); err == nil {
+		os.WriteFile(filepath.Join(dataDir, "logos.json"), b, 0o600)
+	}
 	b, _ := json.MarshalIndent(colors, "", "  ")
 	if err := os.WriteFile(filepath.Join(dataDir, "colors.json"), b, 0o600); err != nil {
 		log.Println("не удалось сохранить colors.json:", err)

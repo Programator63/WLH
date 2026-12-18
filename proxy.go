@@ -31,12 +31,17 @@ func proxyHandler(w http.ResponseWriter, r *http.Request) {
 	s := siteByHost(r.Host)
 	var name string
 	var port int
+	var site Site
 	if s != nil {
-		name, port = s.Name, s.Port
+		name, port, site = s.Name, s.Port, *s
 	}
 	mu.Unlock()
 	if s == nil {
 		http.Error(w, tr("WLH: домен не настроен"), http.StatusNotFound)
+		return
+	}
+	if site.Server == "php" {
+		servePHP(w, r, site)
 		return
 	}
 	// localhost, а не 127.0.0.1: dev-серверы (vite) часто слушают только ::1

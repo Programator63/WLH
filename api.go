@@ -6,9 +6,9 @@ import (
 	"errors"
 	"maps"
 	"net/http"
-	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,6 +19,9 @@ type siteView struct {
 	Resolves bool   `json:"resolves"`
 	Status   string `json:"status"` // running | starting | stopped | crashed
 	Error    string `json:"error"`  // последняя строка вывода упавшего процесса
+	Deps     string `json:"deps"`   // чего не хватает проекту: composer | npm | ""
+	DepsBusy bool   `json:"depsBusy"`
+	CmdBusy  bool   `json:"cmdBusy"` // в консоли сайта идёт команда
 }
 
 func reply(w http.ResponseWriter, status int, v any) {
@@ -72,6 +75,10 @@ func routes() http.Handler {
 				v.Error = p.log[len(p.log)-2] // последняя строка перед «— процесс завершён»
 			}
 			v.Status = siteStatus(v.Running, crashed, false)
+			v.CmdBusy = cmdBusy[s.ID] != nil
+			if v.DepsBusy = depsBusy[s.ID]; s.Kind == "" {
+				v.Deps = depsNeeded(s.Dir)
+			}
 			views[i] = v
 		}
 		fresh := false
@@ -87,21 +94,20 @@ func routes() http.Handler {
 		if fresh {
 			saveColors()
 		}
-		cols := maps.Clone(colors)
+		cols, lgs := maps.Clone(colors), maps.Clone(logos)
 		type runtimeView struct {
 			Formula string `json:"formula"`
 			Kind    string `json:"kind"`
 			Version string `json:"version"` // пусто — не установлен
+			Own     bool   `json:"own"`     // WLH скачивает сам; иначе — через Homebrew
+			Pecl    bool   `json:"pecl"`    // к этой версии PHP можно доставить расширение
 		}
 		rts := []runtimeView{}
 		for _, f := range formulae {
-			v := runtimeView{Formula: f, Kind: formulaKind(f)}
-			if link, err := os.Readlink(optDir(f)); err == nil {
-				v.Version = filepath.Base(link)
-			}
-			rts = append(rts, v)
+			rts = append(rts, runtimeView{Formula: f, Kind: formulaKind(f), Version: rtVersion(f), Own: slices.Contains(own, f), Pecl: formulaKind(f) == "php" && exists(filepath.Join(optDir(f), "bin", "pecl"))})
 		}
 		busy, blog := brewBusy, append([]string{}, brewLog...)
+		nts := append([]notice{}, notices...)
 		upd, upding := latest, updating
 		errs := append([]string{}, proxyErrs...)
 		mu.Unlock()
@@ -110,7 +116,7 @@ func routes() http.Handler {
 			if v.Domain != "" {
 				v.Resolves = resolvesLocally(v.Domain)
 			}
-			if v.Running && (v.Port == 0 || listening(v.Port)) {
+			if v.Running && (v.Port == 0 || listening(v.Port)) && (v.Server != "php" || exists(fpmSock(v.ID))) {
 				v.Status = "running"
 			}
 		}
@@ -119,7 +125,7 @@ func routes() http.Handler {
 			_, err := exec.LookPath(e.Bin)
 			found[k] = err == nil
 		}
-		reply(w, http.StatusOK, map[string]any{"colors": cols, "brew": brewBin != "", "runtimes": rts, "installing": busy, "installLog": blog, "engines": found, "sites": views, "proxyErrors": errs, "caTrusted": checkTrust(), "httpsPort": httpsPort, "dataDir": dataDir, "version": version, "update": upd, "updating": upding, "canUpdate": appBundle() != ""})
+		reply(w, http.StatusOK, map[string]any{"phpIni": globalINI(), "colors": cols, "logos": lgs, "notices": nts, "brew": brewBin != "", "runtimes": rts, "installing": busy, "installLog": blog, "engines": found, "sites": views, "proxyErrors": errs, "caTrusted": checkTrust(), "httpsPort": httpsPort, "dataDir": dataDir, "version": version, "update": upd, "updating": upding, "canUpdate": appBundle() != ""})
 	})
 	siteRoutes(mux)
 	projectRoutes(mux)

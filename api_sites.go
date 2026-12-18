@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os/exec"
 	"strconv"
+	"strings"
 )
 
 func siteRoutes(mux *http.ServeMux) {
@@ -110,6 +111,7 @@ func siteRoutes(mux *http.ServeMux) {
 			return struct{}{}, nil
 		})(w, r)
 	})
+	mux.HandleFunc("POST /api/sites/{id}/deps", withSite(func(s *Site) (any, error) { return struct{}{}, installDeps(s) }))
 	mux.HandleFunc("GET /api/sites/{id}/env", withSite(func(s *Site) (any, error) { return readEnv(s.Dir) }))
 	mux.HandleFunc("POST /api/sites/{id}/env-create", withSite(func(s *Site) (any, error) {
 		if err := createEnv(s.Dir); err != nil {
@@ -125,6 +127,20 @@ func siteRoutes(mux *http.ServeMux) {
 		}
 		withSite(func(s *Site) (any, error) { return struct{}{}, writeEnv(s.Dir, in.Content) })(w, r)
 	})
+	mux.HandleFunc("POST /api/sites/{id}/run", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Command string }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&in); err != nil {
+			fail(w, http.StatusBadRequest, errors.New(tr("Некорректные данные")))
+			return
+		}
+		withSite(func(s *Site) (any, error) { return struct{}{}, runInSite(s, strings.TrimSpace(in.Command)) })(w, r)
+	})
+	mux.HandleFunc("POST /api/sites/{id}/run-stop", withSite(func(s *Site) (any, error) {
+		if cancel := cmdBusy[s.ID]; cancel != nil {
+			cancel()
+		}
+		return struct{}{}, nil
+	}))
 	mux.HandleFunc("POST /api/sites/{id}/start", setEnabled(true))
 	mux.HandleFunc("POST /api/sites/{id}/stop", setEnabled(false))
 	mux.HandleFunc("GET /api/sites/{id}/log", withSite(func(s *Site) (any, error) {

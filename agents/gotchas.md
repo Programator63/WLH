@@ -57,3 +57,60 @@ To regenerate the picture: render the SVG at 660 and 1320 px wide with `rsvg-con
 Verify without a screenshot: build, mount, and ask Finder for `position of item "WLH.app"` — it should read back 170, 190.
 
 Other volumes with the same name make `disk "<name>"` in AppleScript ambiguous, which is why the volume is not called plain `WLH`; eject every other `WLH Installer` volume before running the script. Finder draws the file names itself, black in light mode and white in dark mode whatever the picture; the grey pills in the background sit where it puts them (about 75 px below the icon centre at icon size 112). The result can only be judged by eye on a mounted image.
+
+## PHP sites: WLH is the web server, PHP-FPM per site
+
+A site with `server: "php"` has no command and no port. WLH's HTTPS proxy serves its files itself and passes scripts over FastCGI (`server.go`) to a per-site `php-fpm -F -y <data>/php/<id>/fpm.conf` listening on a unix socket. One FPM per site is what lets each site have its own PHP version and ini values. `route()` decides file / script / 404 and never serves dot-files. Apache was tried first and dropped: nobody ships a relocatable httpd for macOS, so it could not be installed without Homebrew.
+
+Keep the data dir path short: a unix socket path is limited to about 100 characters (`TestServePHP` uses `/tmp` for that reason).
+
+## Runtimes are downloaded, not taken from the system
+
+`runtimes.go`: PHP (static-php.dev, cli + fpm), Node.js (nodejs.org) and PostgreSQL (theseus-rs/postgresql-binaries) are downloaded into `<data>/runtimes/<formula>/` with `bin/` inside, so they look like a Homebrew `opt` directory and the rest of the code does not care which one it got. `optDir` prefers the own copy and falls back to Homebrew. Node and PostgreSQL archives are checked against the publisher's SHA-256; static-php.dev publishes no checksums. MySQL and Redis have no relocatable macOS builds and still go through Homebrew when it is present. The version list (`own`) is hard-coded; add new majors there.
+
+Verified with real downloads on Apple Silicon (PHP 8.3, Node 22, PostgreSQL 17). The static PHP "bulk" build has `pdo_mysql`, `pgsql`, `sqlite3`, `redis`, `intl`, but no `pdo_pgsql` and no `pdo_sqlite`, and a static binary cannot load extra extensions. Fixing that means building PHP ourselves with static-php-cli.
+
+## Project dependencies
+
+`deps.go`: when a project has `composer.json` without `vendor/autoload.php`, or `package.json` with dependencies and no `node_modules`, the site shows a button that runs `composer install` / `npm install` with the site's own PHP or Node; output goes to the site log. `composer.phar` is downloaded once into `<data>/runtimes/` and checked against the published SHA-256.
+
+## Notifications
+
+`notify()` in `notices.go` is the one place for background events (site crashed, install finished, update found). It feeds the in-app toast stack (top right, `toast()` in `ui/js/core.js`, ids are timestamps so only events newer than page load show) and macOS Notification Center through `wlhNotify` in `tray_darwin.m`. `UNUserNotificationCenter` crashes without a bundle identifier, so the native call returns early outside the `.app` (headless runs, tests). Not verified: that an ad-hoc signed bundle is allowed to post, and the system permission prompt.
+
+Composer is an "own" runtime too (`<data>/runtimes/composer/composer.phar`, pinned version, checked against `.sha256sum`); `COMPOSER_HOME` points into the data dir so it shares nothing with a system Composer.
+
+## Runtime logos
+
+`ui/js/logos.js` is generated: `tools/dotlogos.py <dir with svg>` rasterises the official logos (Simple Icons; MySQL and Composer from Devicon, saved as `mysql-dev.svg` / `composer-dev.svg`) into a grid where each digit is how full the cell is, and `chip()` in `ui/js/app.js` draws a dot per cell. The source SVGs are not in the repo. The CSS class is `.logo`; `.dots` is taken by the big dot-matrix number on the overview page.
+
+## Runtimes screen, global PHP settings, site environment
+
+- Settings → Runtimes is a grid of cards (one per kind) and a versions page per kind (`rtKind` in `ui/js/app.js`). The built-in `own` list in `runtimes.go` is only a fallback: `refreshOwn` asks the publishers for every version they ship for this machine, once per run, when the UI posts `/api/runtimes-refresh`. `loadFormulae` runs under `loadMu` — without it the slow startup Homebrew query overwrote the fresh list.
+- Global PHP settings live in `<data>/php.ini` (same `key = value` lines as a site's `phpini`); `phpSettings` merges them, the site wins. FPM sites get them as `php_value`, command sites through `PHP_INI_SCAN_DIR=:<data>/php/<id>/conf.d` (the leading colon keeps PHP's own scan dir). A running site needs a restart.
+- `Site.Env` is `NAME=value` lines appended to the process environment last, so it overrides `PATH`/`PORT` set by WLH.
+
+## Notices, site tabs, project logos
+
+- A notice has `src` (where from: "Сайт · name", "Среда · formula", "WLH"), `title` (what happened), `text` (detail) and `site` (id whose logs to open). For a failed dependency install the detail is the last output line matching `failRe`, not `exit status N`.
+- The site page tabs "PHP" and "Окружение" are sections of the one site form (`form.dataset.sec`, CSS at the end of `ui/style.css`), not separate forms: Save always posts the whole site. The new-site dialog shows only the main section.
+- A project logo is either initials from the name in the project colour (`plogo` in `ui/js/app.js`) or an uploaded image, downscaled in the browser to a 96×96 PNG data URL and kept in `<data>/logos.json` (`logos` map, saved by `saveColors`).
+
+## Site console and PHP extensions
+
+- The Logs tab is a console: `POST /api/sites/{id}/run` runs a shell line in the site folder with `siteEnv` (the same environment the site process gets: runtime first in `PATH`, `<data>/bin` with a `composer` shim for the downloaded phar, PHP settings, site variables, `FORCE_COLOR=1`). One command per site at a time (`cmdBusy`), `run-stop` cancels it, stdin is closed so interactive tools exit. Output goes to the site log.
+- The log is rendered line by line in `logRow` (`ui/js/pages/site.js`): ANSI SGR colours when the program emits them, otherwise highlighting by meaning. `proc.add` drops the PHP dev server's per-connection lines (`noiseRe`) — WLH's own port probe produced three of them every second.
+- `POST /api/php-ext` runs `pecl install <ext>` for a PHP that ships `pecl` (Homebrew ones; the static builds WLH downloads cannot load extensions). It shares `streamInstall` and the install log with `brew install`. Needs `autoconf` on the machine. The user installed `redis` into Homebrew PHP 8.5 through this button, so the path works.
+- PHP in Runtimes has three levels: kind page with tabs Versions / Settings (global `php.ini`), and a page per installed version (`rtVer`) listing loaded extensions (`GET /api/php-ext` runs `php -m`) plus what PECL offers (catalogue fetched once per run). `goRuntime(formula)` jumps there from anywhere; the runtime tag next to a site name is a button that calls it.
+
+## One form, two homes
+
+`editForm` and `dbForm` each live either in their dialog (new item) or in `#siteSettings` (the item's page), and `replaceChildren` takes the other one out of the document. `fillEdit`/`fillDb` look fields up with `getElementById`, so attach the form first, then fill it — the reverse order threw after visiting a database page and left the wrong form on a site page. On the page the form is a two-column grid from 1000px up (`#siteSettings form`); in the dialog it stays one column.
+
+## Board is a motherboard
+
+The user tried a radial ("Frostpunk") layout and rejected it: the board must read as a real motherboard. `buildWorld` (`ui/js/scene.js`): top band holds the WLH chip in a socket (top left), four RAM slots, an M.2 drive, chipset, VRM, ports — drawn flat on the canvas in `drawBg`, except the RAM sticks and the drive, which are `.b.hw` DOM boxes like the chips (`art.hwNodes`; `--f` is the lit share, set in `paint`); project modules are rectangles in a grid below and to the right. Modules start at the left edge, right under the chip (the user asked why a corridor was left empty there). Routing (`routes` in `buildWorld`) is planar by construction: first-row nets drop from a bottom pin to a channel level above the row and run left or right to the module (the farther the module, the higher its level); lower-row nets take the leftmost pins, run left above that channel to the board's left margin, go down it and enter their row from the left. Inside a module: trunk, row buses, a stub per part, a solder pad at each junction (`zone.pads`). If you change the order of pins or levels, re-check for crossings.
+
+Everything standing on the board is a DOM box (`fix(...)` in `buildWorld`): chipset, battery, VRM capacitors and chokes, edge ports, power and M.2 connectors, and the first 48 decor resistors (the rest stay flat pads — hundreds of 3D boxes are not worth it). Only what is flat on a real board stays on the canvas: traces, pads, vias, silkscreen, slots, holes.
+
+Real load: `GET /api/load` (`sysload_darwin.go`, Mach calls, no external programs) gives CPU, memory and disk as 0..1. `scene.js` polls it every 2 s only while the overview is open and draws it in `paint`: chip glow, RAM slots filling one after another, drive bar, percentages. It is deliberately not part of `/api/state` — state changes re-render every page.

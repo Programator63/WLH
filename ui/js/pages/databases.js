@@ -7,8 +7,8 @@ function pageDbs() {
     dbs.length ? el('table', {},
       el('thead', {}, el('tr', {}, [tr('База'), tr('Проект'), tr('Порт'), tr('Состояние'), tr('Действия')].map(h => el('th', { scope: 'col' }, h)))),
       el('tbody', {}, dbs.map(s => el('tr', {},
-        el('td', {}, el('strong', {}, s.name, el('span', { className: 'tag' }, s.runtime ? rtTag(s.runtime) : ENG[s.kind][0]))),
-        el('td', {}, el('span', { className: 'row' }, swatch(s.project, 'dsw:' + s.id), s.project)),
+        who(s),
+        el('td', {}, el('span', { className: 'row' }, plogo(s.project), s.project)),
         el('td', { className: 'mono' }, s.port),
         el('td', { className: 'grow' }, status(s), s.status === 'crashed' && el('small', { className: 'err mono' }, s.error)),
         el('td', {}, el('div', { className: 'row' }, toggle(s, 'd:toggle:' + s.id), copyBtn(connUrl(s), 'd:copy:' + s.id), btn(tr('Управление'), 'd:open:' + s.id, () => openDb(s), 'sm'))))))) : null);
@@ -32,7 +32,7 @@ function fillDb(s, project = '') {
 }
 function openDb(s, project = '') {
   if (s?.kind) { siteTab = 'settings'; location.hash = '#site/' + s.id; return; }
-  fillDb(null, project); siteShown = ''; $('dbDialog').append(dbForm); $('dbDialog').showModal();
+  $('dbDialog').append(dbForm); fillDb(null, project); siteShown = ''; $('dbDialog').showModal();
 }
 $('dbDelete').onclick = async () => {
   const s = editingDb;

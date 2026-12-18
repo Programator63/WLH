@@ -35,8 +35,11 @@ func projectRoutes(mux *http.ServeMux) {
 	}
 	// проект: создать, переименовать, перекрасить. Проекты хранятся вместе с цветами.
 	mux.HandleFunc("POST /api/project", func(w http.ResponseWriter, r *http.Request) {
-		var in struct{ Name, Rename, Color string }
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&in); err != nil {
+		var in struct {
+			Name, Rename, Color string
+			Logo                *string // nil — не трогать, пусто — убрать
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<18)).Decode(&in); err != nil {
 			fail(w, http.StatusBadRequest, errors.New(tr("Некорректные данные")))
 			return
 		}
@@ -49,6 +52,10 @@ func projectRoutes(mux *http.ServeMux) {
 			fail(w, http.StatusBadRequest, errors.New(tr("Некорректный цвет")))
 			return
 		}
+		if in.Logo != nil && *in.Logo != "" && !logoRe.MatchString(*in.Logo) {
+			fail(w, http.StatusBadRequest, errors.New(tr("Логотип должен быть картинкой PNG, JPEG или WebP")))
+			return
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		if in.Rename != "" && in.Rename != in.Name {
@@ -58,6 +65,10 @@ func projectRoutes(mux *http.ServeMux) {
 			}
 			colors[in.Rename] = colors[in.Name]
 			delete(colors, in.Name)
+			if l, ok := logos[in.Name]; ok {
+				logos[in.Rename] = l
+				delete(logos, in.Name)
+			}
 			for _, s := range sites {
 				if s.Project == in.Name {
 					s.Project = in.Rename
@@ -70,6 +81,11 @@ func projectRoutes(mux *http.ServeMux) {
 			colors[in.Name] = in.Color
 		} else if colors[in.Name] == "" {
 			colors[in.Name] = pickColor()
+		}
+		if in.Logo != nil {
+			if delete(logos, in.Name); *in.Logo != "" {
+				logos[in.Name] = *in.Logo
+			}
 		}
 		saveColors()
 		reply(w, http.StatusOK, struct{}{})
@@ -86,6 +102,7 @@ func projectRoutes(mux *http.ServeMux) {
 			}
 		}
 		delete(colors, in.Name)
+		delete(logos, in.Name)
 		saveColors()
 		reply(w, http.StatusOK, struct{}{})
 	})

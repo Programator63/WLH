@@ -1,6 +1,7 @@
 // Окно, главное меню и значок в строке меню. Закрытие окна прячет его: сайты продолжают работать,
 // а программа остаётся значком в строке меню, откуда ею можно управлять.
 #import <Cocoa/Cocoa.h>
+#import <UserNotifications/UserNotifications.h>
 #import <objc/runtime.h>
 
 extern char *goTrayItems(void); // строки «id \t состояние \t название»; память освобождает вызывающий
@@ -154,4 +155,19 @@ void wlhSetup(void *w) {
 			for (NSMenuItem *i in menu.itemArray) if (i.action == @selector(toggle:)) { [tray toggle:i]; fprintf(stderr, "SELFTEST toggled: %s\n", i.title.UTF8String); break; }
 		});
 	}
+}
+
+// Уведомление в Центр уведомлений. Центр доступен только программе из пакета .app: без идентификатора пакета он падает.
+// Разрешение macOS спрашивает у пользователя один раз, при первом уведомлении.
+void wlhNotify(char *title, char *body) {
+	if (!NSBundle.mainBundle.bundleIdentifier) return;
+	NSString *t = [NSString stringWithUTF8String:title], *b = [NSString stringWithUTF8String:body];
+	UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+	[center requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound completionHandler:^(BOOL granted, NSError *error) {
+		if (!granted) return;
+		UNMutableNotificationContent *c = [UNMutableNotificationContent new];
+		c.title = t;
+		c.body = b;
+		[center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:NSUUID.UUID.UUIDString content:c trigger:nil] withCompletionHandler:nil];
+	}];
 }
