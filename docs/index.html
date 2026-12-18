@@ -7,7 +7,7 @@
 <meta name="description" content="Local sites, bots and databases on your Mac. Your own domain, HTTPS and the PHP version you need — no subscriptions, accounts or telemetry.">
 <meta property="og:title" content="WLH — web local host">
 <meta property="og:description" content="Local sites, bots and databases on your Mac. No subscriptions, accounts or telemetry.">
-<meta property="og:image" content="https://programator63.github.io/WLH/site/board.jpg">
+<meta property="og:image" content="https://programator63.github.io/WLH/site/social.png">
 <link rel="icon" href="site/icon.svg">
 <style>
 :root {
@@ -44,8 +44,8 @@ code { font: 13px var(--mono); color: var(--text); }
 
 header { position: fixed; inset: 0 0 auto; z-index: 5; background: rgb(0 0 0 / .82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 header .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 15px var(--mono); letter-spacing: .06em; }
-.brand img { width: 26px; height: 26px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 18px var(--mono); letter-spacing: .06em; }
+.brand img { width: 36px; height: 36px; }
 nav { display: flex; gap: 22px; margin-left: auto; }
 nav a { text-decoration: none; color: var(--dim); font-size: 14px; }
 nav a:hover { color: var(--text); }
@@ -350,16 +350,19 @@ setTimeout(shown, 6000); // картинка зависла — не держи�
 // Колесо: одно движение — одна карточка. Само прилипание в CSS при слабой прокрутке возвращает назад, поэтому листаем сами.
 // На телефоне и низком экране, а также в карточке выше экрана прокрутка остаётся обычной.
 const loose = matchMedia('(max-width: 820px), (max-height: 680px)');
-let busy = 0, last = 0;
+let busy = 0, last = 0, acc = 0, fired = false;
 addEventListener('wheel', e => {
   if (loose.matches || e.ctrlKey) return;
   const i = slides.reduce((b, s, k) => Math.abs(s.offsetTop - scrollY) < Math.abs(slides[b].offsetTop - scrollY) ? k : b, 0);
   if (slides[i].offsetHeight > innerHeight + 2) return;
   e.preventDefault();
-  const quiet = e.timeStamp - last > 120; last = e.timeStamp; // инерция тачпада шлёт события подряд — ждём паузы
-  if (e.timeStamp < busy || !quiet || Math.abs(e.deltaY) < 4) return;
-  busy = e.timeStamp + 700;
-  slides[Math.max(0, Math.min(slides.length - 1, i + Math.sign(e.deltaY)))].scrollIntoView();
+  // жест — события подряд, с паузами короче 120 мс: тачпад начинает его с крошечных сдвигов и долго шлёт инерцию.
+  // Листаем один раз за жест, когда набралось заметное смещение.
+  if (e.timeStamp - last > 120) { acc = 0; fired = false; }
+  last = e.timeStamp; acc += e.deltaY;
+  if (fired || e.timeStamp < busy || Math.abs(acc) < 20) return;
+  fired = true; busy = e.timeStamp + 700;
+  slides[Math.max(0, Math.min(slides.length - 1, i + Math.sign(acc)))].scrollIntoView();
 }, { passive: false });
 
 // Два языка в одной странице: английский текст в разметке, русский — в data-ru. Выбор запоминается.
