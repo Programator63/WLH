@@ -38,7 +38,10 @@ PLIST
 codesign --force --deep -s - "$APP" # подпись без сертификата: без неё Apple Silicon программу не запустит
 (cd dist && ditto -c -k --keepParent WLH.app WLH-macos.zip)
 # образ для скачивания: открыл — перетащил программу в «Программы»
-mkdir dist/dmg && cp -R "$APP" dist/dmg/ && ln -s /Applications dist/dmg/Applications
-hdiutil create -quiet -volname WLH -srcfolder dist/dmg -ov -format UDZO dist/WLH.dmg
+# Вид окна (фон, размер, места значков) лежит готовым в dmg/DS_Store: он привязан к имени тома и к файлу .background/background.tiff.
+# Как пересобрать — agents/gotchas.md, раздел про образ.
+mkdir -p dist/dmg/.background && cp -R "$APP" dist/dmg/ && ln -s /Applications dist/dmg/Applications
+cp dmg/background.tiff dist/dmg/.background/ && cp dmg/DS_Store dist/dmg/.DS_Store
+hdiutil create -quiet -volname "WLH Installer" -srcfolder dist/dmg -ov -format UDZO dist/WLH.dmg
 rm -rf dist/dmg
 echo "Готово: $APP (версия $VERSION), dist/WLH.dmg, dist/WLH-macos.zip"

@@ -1,51 +1,112 @@
+<div align="center">
+
+<img src="icon.svg" width="112" alt="WLH">
+
 # WLH — web local host
 
-English · [Русский](README.ru.md)
+Local sites, bots and databases on your Mac.<br>Your own domain, HTTPS and the PHP version you need — no subscriptions, accounts or telemetry.
 
-A macOS app that runs local sites, bots and databases. Like Laravel Herd, but with no subscriptions, accounts or telemetry.
+[![release](https://img.shields.io/github/v/release/Programator63/WLH?label=release&color=d63a34)](https://github.com/Programator63/WLH/releases/latest)
+![macOS](https://img.shields.io/badge/macOS-11%2B-111111?logo=apple&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26-111111?logo=go&logoColor=white)
+![telemetry](https://img.shields.io/badge/telemetry-none-111111)
 
-- **Sites** on PHP and Node.js, and any process of your own (bots, workers): a site is a folder and a start command.
-- **Own domain and HTTPS:** every site gets a domain and a local certificate, no port in the address.
-- **Databases:** PostgreSQL, MySQL and Redis are created and started from the app, with a password and ready-made connection examples.
-- **Versions** of PHP, Node.js and database engines are installed from the app through Homebrew and chosen per site.
-- **Projects** group sites and databases; on the home screen they are modules of one circuit board.
-- **.env** of a site is edited in the app and can be created from `.env.example`.
-- **Languages:** English and Russian, switched in Settings.
+**[⬇ Download for macOS](https://github.com/Programator63/WLH/releases/latest/download/WLH.dmg)**
+
+**English** · [Русский](README.ru.md)
+
+[Features](#features) · [Install](#install) · [First five minutes](#first-five-minutes) · [FAQ](#faq)
+
+<br>
+
+<img src="docs/screenshots/en/board.jpg" width="900" alt="Home screen: a circuit board where projects are modules and sites and databases are parts">
+
+</div>
+
+You are building a Laravel site, a Node.js bot runs next to it, and both need a database. Usually that means three terminals, `php artisan serve`, `brew services` and an address like `localhost:8000`.
+
+WLH turns that into one window. Add a folder and you get `https://shop.localhost` with a real padlock in the browser. Close the window and everything keeps running while the app sits in the menu bar.
+
+It is built in the spirit of Laravel Herd, except all of it is free: nothing is behind a subscription and there is nothing to sign in to.
+
+## Features
+
+### Sites and bots
+
+A site is a folder and a start command. For PHP and Node.js the command is filled in; for anything else (a bot, a worker, whatever) you write your own. Each site has its own domain, port and PHP or Node.js version. Logs, settings and the `.env` file live on the site page; `.env` can be created from `.env.example` in one click.
+
+<p align="center"><img src="docs/screenshots/en/sites.jpg" width="820" alt="Sites grouped by project"></p>
+
+### Databases
+
+PostgreSQL, MySQL and Redis are created and started from the app. The database page gives you a ready address, a terminal command and the lines for `.env` — just copy them. The main user password is changed there too.
+
+<p align="center"><img src="docs/screenshots/en/database.jpg" width="820" alt="Database page with connection examples"></p>
+
+### Versions without the hassle
+
+PHP 8.1–8.5, Node.js, PostgreSQL, MySQL and Redis install with a button — Homebrew does the work underneath. One site can run PHP 8.2 and its neighbour 8.5 without getting in each other’s way.
+
+<p align="center"><img src="docs/screenshots/en/runtimes.jpg" width="820" alt="PHP and Node.js versions with install buttons"></p>
+
+### Also
+
+- **Projects.** Sites and databases of one project sit together and start or stop with one button. Each project has its own color.
+- **The board.** A project is a module, sites are chips, databases are capacitors. Running parts glow, crashed ones turn red. You can rotate and zoom the board.
+- **Menu bar icon.** Start or stop any site without opening the window.
+- **Updates.** The app notices a new version and installs it when you click.
+- **Two languages.** English and Russian, switched in settings.
 
 ## Install
 
 1. Download [WLH.dmg](https://github.com/Programator63/WLH/releases/latest/download/WLH.dmg) and open it.
 2. Drag WLH to Applications.
-3. First launch. The app is not signed with an Apple certificate, so macOS says it cannot verify it. Click Done, open System Settings → Privacy & Security and click Open Anyway at the bottom. On macOS 14 and older, right-click the app → Open is enough. The same in one command:
+3. Launch it. The first time, macOS says it cannot verify the app — that happens with every app that has no paid Apple signature. Click Done, open System Settings → Privacy & Security and click Open Anyway at the bottom. You only do this once.
+
+If you would rather skip Settings, one terminal command does the same:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/WLH.app
 ```
 
-Installing PHP, Node.js and database versions needs [Homebrew](https://brew.sh).
+Installing PHP, Node.js and database versions from the app needs [Homebrew](https://brew.sh). Runs on macOS 11 and later, Apple Silicon and Intel.
 
-## First steps
+## First five minutes
 
-1. **Certificate.** Click “Trust the certificate” — macOS asks for your password. After that browsers open local sites without warnings.
-2. **Site.** Sites → Add site: folder, type, domain and a port from 1024 up. `*.localhost` domains work right away; for others WLH offers to add a line to `/etc/hosts`.
-3. **Database.** Databases → Add database. The address, a terminal command and `.env` lines are on the database page, Connection tab.
+1. **Trust the certificate.** The Trust certificate button is at the top of the window — macOS asks for your password. After that the browser stops warning about local sites.
+2. **Add a site.** Sites → Add site: pick the folder, type and domain. `.localhost` domains work right away. For others (say, `shop.test`) WLH offers to add a line to `/etc/hosts`.
+3. **Start a database.** Databases → Add database, then the Connection tab — copy the lines into the site’s `.env`.
 
-Closing the window does not stop your sites: WLH stays as an icon in the menu bar. From the icon you can open the window and start or stop any site or database; “Quit WLH” stops everything and exits. On the next launch whatever was running starts again.
+You can close the window: sites keep running and WLH stays in the menu bar. Quit WLH in the icon’s menu stops everything. On the next launch, whatever was running starts again.
 
-## Updates
+## FAQ
 
-Every 6 hours WLH asks GitHub for the latest release number and shows an Update button if it is newer. This is the only network request the app makes, and it carries no data about you or your sites. The update is downloaded only when you click the button.
+**Does the app send anything to the internet?**<br>
+One thing only: every 6 hours it asks GitHub for the latest version number. Nothing about you or your sites is in that request. An update is downloaded only when you click the button.
 
-## Where the data lives
+**Where is my data?**<br>
+In `~/.lokal` on your computer: the list of sites, certificate keys and database files. Database passwords are stored there in plain text — these are development databases, do not keep production data in them.
 
-Everything is stored on your computer in `~/.lokal`: the site list, project colors, certificate keys and database data. Database passwords are stored there in plain text — these are development databases, do not keep production data in them.
+**Which port should a site use?**<br>
+Any port from 1024 up. Ports 80 and 443 belong to WLH itself: it takes the request by domain and passes it to the site. You never type the port in the address.
 
-## Build from source
+**My Vite site does not open by domain.**<br>
+Add the domain to `server.allowedHosts` in `vite.config.js` — by default Vite only answers to `localhost`.
+
+**What is missing?**<br>
+Windows and Linux versions. PHP runs on the built-in `php -S` server — fine for development, not for load. MongoDB runs if it is already installed but is not installed by WLH. The `/etc/hosts` line stays when a site is deleted.
+
+## For developers
+
+<details>
+<summary>Building, code layout, adding a language, releasing</summary>
+
+### Build from source
 
 You need Go 1.26+ and the Xcode command line tools.
 
 ```bash
-./build.sh 0.1.0
+./build.sh 0.2.2
 ```
 
 This produces `dist/WLH.app`, `dist/WLH.dmg` and `dist/WLH-macos.zip`. To run without packaging use `go run .`; such a build does not look for updates.
@@ -56,7 +117,7 @@ To work on the interface in a browser:
 LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run .
 ```
 
-## Code layout
+### Code layout
 
 One Go package and an interface with no build step: files from `ui/` are embedded in the binary and served as they are. Comments in the code are in Russian.
 
@@ -75,7 +136,7 @@ One Go package and an interface with no build step: files from `ui/` are embedde
 
 A new page is a file in `ui/js/pages/` with a render function, a line in `index.html` and a call in `render()` in `app.js`. A new API area is a `…Routes(mux)` function in its own file and a call in `routes()`.
 
-## Adding a language
+### Adding a language
 
 The source language is Russian: the string in the code is the translation key.
 
@@ -85,19 +146,20 @@ The source language is Russian: the string in the code is the translation key.
 
 The language then appears in Settings by itself. Wrap new strings in `tr("…")` in Go, `tr('…')` in JS and `T(@"…")` in the menus; text in `index.html` is translated when it matches a dictionary key.
 
-## Releasing a version
+### Releasing a version
 
 GitHub Actions builds a release from a tag:
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.3.0 && git push origin v0.3.0
 ```
 
 A few minutes later `WLH.dmg` and `WLH-macos.zip` for Apple Silicon and Intel appear in the releases, and installed copies offer to update.
 
-## Limits
+</details>
 
-- macOS 11 or newer only.
-- PHP runs on the built-in `php -S` server — for development, not for load.
-- WLH starts MongoDB if it is already installed, but does not install it or set its password.
-- The `/etc/hosts` line is not removed when a site is deleted.
+Notes for AI agents working on this code live in [`agents/`](agents/README.md).
+
+---
+
+<div align="center"><sub>Made so local development does not need a subscription.</sub></div>
