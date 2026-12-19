@@ -114,3 +114,29 @@ The user tried a radial ("Frostpunk") layout and rejected it: the board must rea
 Everything standing on the board is a DOM box (`fix(...)` in `buildWorld`): chipset, battery, VRM capacitors and chokes, edge ports, power and M.2 connectors, and the first 48 decor resistors (the rest stay flat pads — hundreds of 3D boxes are not worth it). Only what is flat on a real board stays on the canvas: traces, pads, vias, silkscreen, slots, holes.
 
 Real load: `GET /api/load` (`sysload_darwin.go`, Mach calls, no external programs) gives CPU, memory and disk as 0..1. `scene.js` polls it every 2 s only while the overview is open and draws it in `paint`: chip glow, RAM slots filling one after another, drive bar, percentages. It is deliberately not part of `/api/state` — state changes re-render every page.
+
+## Brand book is the source of truth for look
+
+`docs/brand.html` defines the tokens (colours, three radii 99/20/8, glass, dot grid, type voices, motion, copy tone). `ui/style.css` and `docs/index.html` copy those values by hand — change the brand book first, then both. Glass (`--glass`, `--glass-deep`, `--blur`) is used on the app nav, `.page`, dialogs and toasts and on the site header; it has only been checked in Chromium, not in the WKWebView window over the 3D scene.
+
+## Mail catcher (`mail.go`)
+
+A built-in SMTP server on `127.0.0.1:1025` (port in `<data>/mail.json`) accepts any sender, recipient and login and never relays. Messages are `<data>/mail/<id>.eml` (id = base36 nanoseconds of arrival, so it sorts by time); `<id>.seen` marks a read one; only the newest 300 are kept. Mail state has its own lock `mailMu` — never take it while holding `mu` (`storeMail` takes `mu` after releasing `mailMu` to call `notify`).
+
+- A message is someone else's HTML. It is served from `/api/mail/{id}/html` with a `Content-Security-Policy: sandbox` header and shown in an iframe **without** the `sandbox` attribute: with the attribute Chromium sends `Origin: null` and the API's origin check answers 403.
+- The page (`ui/js/pages/mail.js`) redraws only when its own key changes, otherwise every state poll would reload the iframe.
+- Charsets: UTF-8 and Latin-1 only (no `golang.org/x/text`). No relay to a real SMTP server, no STARTTLS.
+- A notice whose `site` is `mail:<id>` gets an "Open message" button instead of "Open logs".
+- Mail login/password (`mail.json` `User`/`Pass`) are optional: empty means any login is accepted; set means `MAIL FROM` is refused until `AUTH PLAIN`/`LOGIN` matches.
+
+## Notifications: in the window when it is open, in macOS when it is not
+
+The rule the user asked for: window on screen → in-app toast only; window hidden or another app in front → macOS banner only. macOS already stays silent for the frontmost app; the `willPresentNotification` delegate in `WLHTray` (`tray_darwin.m`) adds the one missing case — app frontmost but window closed to the tray → banner. A refused permission is logged with `NSLog("WLH: уведомления macOS не разрешены…")`; whether macOS grants it to the ad-hoc signed build has not been seen by an agent. In-app toasts sit at `top: 12px` when `#status` is empty (`body.clear`), otherwise below the header buttons.
+
+The `.page` panel has no max-width on purpose: its edges must stay on the same lines as the logo and the header buttons (28px from the window edges).
+
+## Sites and databases live inside a project page
+
+There are no "Sites" / "Databases" pages any more: `#projects` is a grid of cards, `#project/<name>` is the project page (dot-matrix title, logo tile, tables built from `siteRow` / `dbRow`, tab "Environment"); `#sites` and `#dbs` redirect to `#projects`. Use `projHash(name)` for links back.
+
+A project carries shared settings in `<data>/projects.json` (`projConf`, type `projSet`): env lines and PHP ini lines. Precedence is global `php.ini` < project < site for PHP, project < site for env (`phpSettings`, `siteEnv`). They apply on the next start of a site, nothing restarts by itself. A site with an empty `Project` belongs to the project named `tr("Общий")` — `projOf` handles that.

@@ -22,7 +22,15 @@ const status = s => el('span', { className: 'st ' + s.status, style: { '--c': ST
 const url = s => `https://${s.domain}${state.httpsPort === 443 ? '' : ':' + state.httpsPort}`;
 const toggle = (s, key) => s.running ? btn(tr('Остановить'), key, () => act('POST', `sites/${s.id}/stop`), 'sm') : btn(tr('Запустить'), key, () => act('POST', `sites/${s.id}/start`), 'sm primary');
 const hostsNote = (s, key) => el('div', { className: 'note' }, tr('Домен {0} не указывает на этот компьютер, поэтому сайт по нему не откроется. ', s.domain),
-  btn(tr('Добавить в /etc/hosts'), key, () => act('POST', `sites/${s.id}/hosts`), 'sm'));
+  btn(tr('Добавить в /etc/hosts'), key, () => addHosts(s), 'sm'));
+// первый раз спрашиваем; с «запомнить выбор» дальше WLH дописывает домены сам (пароль macOS спросит всё равно)
+const addHosts = async s => {
+  if (!state.autoHosts) {
+    if (!await ask(tr('Добавить {0} в /etc/hosts?', s.domain), tr('WLH допишет в системный файл /etc/hosts строку «127.0.0.1 {0}», чтобы домен открывался на этом компьютере. macOS спросит пароль администратора.', s.domain), tr('Добавить'), tr('Запомнить выбор и добавлять домены самому'))) return;
+    if ($('askKeep').checked) await api('POST', 'auto-hosts', { on: true }).catch(() => {});
+  }
+  act('POST', `sites/${s.id}/hosts`);
+};
 // зависимости проекта не установлены: WLH ставит их сам, вывод идёт в логи сайта
 const depsNote = (s, key) => el('div', { className: 'note', title: s.deps === 'composer' ? 'composer install' : 'npm install' }, el('b', {}, s.deps === 'composer' ? tr('Зависимости PHP не установлены') : tr('Зависимости Node.js не установлены')),
   s.depsBusy ? el('span', { className: 'cap' }, tr('Ставится…')) : btn(tr('Установить'), key,
@@ -32,9 +40,28 @@ const who = (s, sub) => {
   const tag = (s.runtime || s.kind) && rtTag(s.runtime, s.kind), logo = tag ? tag.querySelector('.logo') : null;
   return el('td', {}, el('div', { className: 'who' }, logo || el('i', { className: 'logo' }), el('div', {}, el('strong', {}, s.name, tag), sub)));
 };
+// почему упал процесс — человеческими словами; сам текст ошибки остаётся ниже, под «Показать ошибку»
+// почему упал процесс: [коротко для строки, подробно для окна]
+const explain = (s, e = s.error || '') =>
+  /another postmaster|postmaster\.pid|lock file .* already exists/i.test(e) ? [tr('Базу держит другой процесс'), tr('Эту базу уже держит другой процесс PostgreSQL{0}. Завершите его или перезагрузите компьютер, затем запустите базу снова.', (e.match(/PID (\d+)/) || [])[1] ? ' (PID ' + e.match(/PID (\d+)/)[1] + ')' : '')]
+  : /address already in use|EADDRINUSE|failed to listen|could not bind|can't start server.*bind/i.test(e) ? [tr('Порт {0} занят', s.port || ''), tr('Порт {0} занят другой программой. Закройте её или смените порт в настройках.', s.port || '')]
+  : /permission denied|EACCES|operation not permitted/i.test(e) ? [tr('Нет прав доступа'), tr('Не хватает прав на файл, папку или порт. Проверьте папку в настройках и права на неё.')]
+  : /vendor\/autoload\.php|Cannot find module|MODULE_NOT_FOUND|ModuleNotFoundError/i.test(e) ? [tr('Не установлены зависимости'), tr('Не установлены зависимости проекта. Установите их кнопкой «Установить» или командой в консоли.')]
+  : /command not found|executable file not found|no such file or directory|ENOENT/i.test(e) ? [tr('Не найдена команда или файл'), tr('Не найдена команда запуска или файл. Проверьте команду, папку и версию среды в настройках.')]
+  : /syntax error|parse error|SyntaxError/i.test(e) ? [tr('Ошибка в коде или конфиге'), tr('Ошибка в коде или конфиге: программа не смогла его прочитать.')]
+  : /out of memory|allowed memory size/i.test(e) ? [tr('Не хватило памяти'), tr('Процессу не хватило памяти.')]
+  : [tr('Завершился с ошибкой'), tr('Процесс завершился с ошибкой — подробности в логах.')];
+// в строке — одна короткая причина; по нажатию окно с объяснением и полным текстом ошибки
+const crashNote = (s, k) => el('button', { type: 'button', className: 'crash', key: k, title: tr('Подробнее'), onclick: () => {
+  const [short, long] = explain(s);
+  $('crashTitle').textContent = s.name + ' — ' + short.toLowerCase(); $('crashText').textContent = long;
+  $('crashRaw').textContent = s.error || ''; $('crashRaw').hidden = !s.error;
+  $('crashLogs').onclick = () => { $('crashDialog').close(); openLogs(s.id); };
+  $('crashDialog').showModal();
+} }, explain(s)[0], el('span', { ariaHidden: 'true' }, ' ›'));
 const problems = (s, k) => [
   s.deps && depsNote(s, k + ':deps'),
-  s.status === 'crashed' && el('div', { className: 'note bad mono' }, s.error || tr('Процесс завершился с ошибкой — подробности в логах.')),
+  s.status === 'crashed' && crashNote(s, k + ':crash'),
   s.status === 'starting' && s.port && el('div', { className: 'note' }, tr('Процесс запущен, но порт {0} пока не отвечает.', s.port)),
   !s.resolves && hostsNote(s, k + ':hosts')];
 // логотип проекта: загруженная картинка или буквы из названия в цвете проекта («Web Shop» → WS, «api» → AP)
@@ -83,10 +110,12 @@ const updateBtn = k => el('button', { className: 'btn sm primary', key: k, disab
 // ---------- страницы: адрес в #, «назад» работает ----------
 function route() {
   const [p, arg] = location.hash.slice(1).split('/');
-  page = ['projects', 'sites', 'dbs', 'settings'].includes(p) ? p : p === 'site' && arg ? 'site' : 'overview';
+  if (p === 'sites' || p === 'dbs') return void (location.hash = '#projects'); // старые адреса: сайты и базы теперь внутри проекта
+  page = ['projects', 'mail', 'settings'].includes(p) ? p : (p === 'site' || p === 'project') && arg ? p : 'overview';
   if (page === 'site') { selId = arg; siteShown = ''; render(); }
+  if (page === 'project') { projName = decodeURIComponent(arg); render(); }
   document.body.dataset.page = page;
-  for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + (page === 'site' ? (selected()?.kind ? 'dbs' : 'sites') : page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + (page === 'site' || page === 'project' ? 'projects' : page) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   kick(); artKick();
 }
 addEventListener('hashchange', route);
@@ -97,21 +126,21 @@ async function refresh() {
 }
 
 function render() {
-  const key = JSON.stringify([state, selId, setTab, rtKind, rtVer, rtTab, rtExts[rtVer], siteTab, page]);
+  const key = JSON.stringify([projTab, projName, mailList, mailSel, mailOpen, mailView, state, selId, setTab, rtKind, rtVer, rtTab, rtExts[rtVer], siteTab, page]);
   if (key === lastKey) return; // не перерисовываем без изменений
   lastKey = key;
   const focused = document.activeElement?.dataset?.key;
   if (!state) { // нет связи — это не «пусто»: ничего не обнуляем и не предлагаем добавить сайт
     const lost = t => [el('h2', {}, t), el('p', { className: 'empty' }, tr('Программа не отвечает, поэтому данные недоступны. Перезапустите WLH — сайты, базы и настройки сохранены.'))];
-    put($('status'), el('span', { className: 'note bad' }, tr('Нет связи с WLH')));
+    put($('status'), el('span', { className: 'note bad' }, tr('Нет связи с WLH'))); document.body.classList.remove('clear');
     put($('hero'), el('span', { className: 'cap' }, tr('Нет связи с WLH')));
-    put($('pageSites'), lost(tr('Сайты'))); put($('pageProjects'), lost(tr('Проекты'))); put($('pageDbs'), lost(tr('Базы данных'))); put($('pageSettings'), lost(tr('Настройки')));
+    put($('pageProjects'), lost(tr('Проекты'))); put($('pageProject'), lost(tr('Проекты'))); put($('pageMail'), lost(tr('Почта'))); put($('pageSettings'), lost(tr('Настройки')));
     put($('siteHead'));
     projects = []; buildWorld();
     return;
   }
   all = state.sites; sites = all.filter(s => !s.kind); dbs = all.filter(s => s.kind);
-  if (page === 'site' && !all.some(s => s.id === selId)) location.hash = '#sites'; // сайт удалён
+  if (page === 'site' && !all.some(s => s.id === selId)) location.hash = '#projects'; // сайт удалён
   if (!all.some(s => s.id === selId)) selId = all[0]?.id ?? null;
   const groups = new Map();
   for (const s of all) { const p = s.project || tr('Общий'); if (!groups.has(p)) groups.set(p, []); groups.get(p).push(s); }
@@ -120,7 +149,8 @@ function render() {
   sel = selected(); down = all.filter(s => s.status === 'crashed');
   put($('status'), state.proxyErrors.map(e => el('span', { className: 'note bad' }, e)), state.update && updateBtn('h:update'), !state.caTrusted && trust('trust'));
 
-  pageOverview(); pageProjects(); pageSites(); pageDbs(); pageSite(); pageSettings();
+  document.body.classList.toggle('clear', !$('status').childElementCount); // угол свободен — уведомления встают в него
+  pageOverview(); pageProjects(); pageProject(); pageSite(); pageSettings(); pageMail();
   buildWorld();
   if (focused) document.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
 }

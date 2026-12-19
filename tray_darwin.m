@@ -18,7 +18,7 @@ static NSString *T(NSString *s) {
 	return out;
 }
 
-@interface WLHTray : NSObject <NSWindowDelegate, NSMenuDelegate>
+@interface WLHTray : NSObject <NSWindowDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate>
 @property(strong) NSWindow *window;
 @property(strong) NSStatusItem *item;
 @end
@@ -79,6 +79,11 @@ static WLHTray *tray;
 	}
 	[m addItem:[NSMenuItem separatorItem]];
 	[self add:T(@"Завершить WLH") to:m action:@selector(quit:)];
+}
+// macOS спрашивает это, только когда программа впереди. Окно на экране — уведомление уже видно в нём, баннер не нужен;
+// окно закрыто в значок — показываем баннер, иначе событие никто не увидит.
+- (void)userNotificationCenter:(UNUserNotificationCenter *)c willPresentNotification:(UNNotification *)n withCompletionHandler:(void (^)(UNNotificationPresentationOptions))done {
+	done(NSApp.keyWindow.isVisible ? 0 : UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList | UNNotificationPresentationOptionSound);
 }
 @end
 
@@ -163,8 +168,9 @@ void wlhNotify(char *title, char *body) {
 	if (!NSBundle.mainBundle.bundleIdentifier) return;
 	NSString *t = [NSString stringWithUTF8String:title], *b = [NSString stringWithUTF8String:body];
 	UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+	if (tray) center.delegate = tray;
 	[center requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound completionHandler:^(BOOL granted, NSError *error) {
-		if (!granted) return;
+		if (!granted) { NSLog(@"WLH: уведомления macOS не разрешены: %@", error); return; }
 		UNMutableNotificationContent *c = [UNMutableNotificationContent new];
 		c.title = t;
 		c.body = b;

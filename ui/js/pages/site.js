@@ -2,7 +2,7 @@
 function pageSite() {
   const stab = (id, label) => el('button', { className: 'btn sm' + (siteTab === id ? ' on' : ''), key: 'stab:' + id, role: 'tab', ariaSelected: siteTab === id, onclick: () => { siteTab = id; render(); } }, label);
   put($('siteHead'), page === 'site' && sel && [
-    el('h2', {}, el('span', { className: 'row' }, el('a', { className: 'btn sm', href: sel.kind ? '#dbs' : '#sites', key: 'st:back' }, sel.kind ? tr('← Базы') : tr('← Сайты')), sel.name, (sel.runtime || sel.kind) && rtTag(sel.runtime, sel.kind)),
+    el('h2', {}, el('span', { className: 'row' }, el('a', { className: 'btn sm', href: projHash(sel.project), key: 'st:back' }, '← ' + (sel.project || tr('Общий'))), sel.name, (sel.runtime || sel.kind) && rtTag(sel.runtime, sel.kind)),
       el('span', { className: 'row' }, status(sel), toggle(sel, 'st:toggle'), sel.domain && btn(tr('Открыть'), 'st:open', () => act('POST', `sites/${sel.id}/open`), 'sm'))),
     el('div', { className: 'row' }, el('span', { className: 'seg', role: 'tablist' }, stab('settings', tr('Настройки')), sel.kind ? stab('conn', tr('Подключение')) : [!sel.runtime.startsWith('node') && stab('php', 'PHP'), stab('vars', tr('Окружение')), stab('env', '.env')], stab('logs', tr('Логи'))),
       el('small', { className: 'mono dim' }, sel.kind ? connUrl(sel) : sel.domain ? url(sel).replace('https://', '') : tr('без домена'))),

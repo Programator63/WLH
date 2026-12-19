@@ -102,11 +102,12 @@ func validate(s *Site, others []*Site) error {
 
 // Цвет проекта: при первом появлении случайный из палитры, дальше — какой выберет пользователь. Хранится в colors.json.
 var (
-	colors  = map[string]string{}
-	logos   = map[string]string{} // свой логотип проекта: маленькая картинка строкой data:, хранится в logos.json
-	logoRe  = regexp.MustCompile(`^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$`)
-	palette = []string{"#FF7A1A", "#FFD21F", "#3DDC84", "#2EC5FF", "#7C6CFF", "#FF4FA3", "#00D5B0", "#B6F23C"}
-	colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	colors   = map[string]string{}
+	projConf = map[string]projSet{} // общее для сайтов проекта, хранится в projects.json
+	logos    = map[string]string{}  // свой логотип проекта: маленькая картинка строкой data:, хранится в logos.json
+	logoRe   = regexp.MustCompile(`^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$`)
+	palette  = []string{"#FF7A1A", "#FFD21F", "#3DDC84", "#2EC5FF", "#7C6CFF", "#FF4FA3", "#00D5B0", "#B6F23C"}
+	colorRe  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 )
 
 // pickColor выбирает случайный цвет палитры, по возможности ещё не занятый другим проектом.
@@ -129,7 +130,24 @@ func pickColor() string {
 	return free[int(b[0])%len(free)]
 }
 
+// projSet — то, что проект даёт каждому своему сайту и базе.
+type projSet struct {
+	Env    string `json:"env"`    // переменные окружения строками KEY=VALUE
+	PHPIni string `json:"phpini"` // настройки PHP строками «ключ = значение»
+}
+
+// projOf — настройки проекта, в котором лежит сайт. Вызывается под mu.
+func projOf(s *Site) projSet {
+	if s.Project == "" {
+		return projConf[tr("Общий")]
+	}
+	return projConf[s.Project]
+}
+
 func saveColors() {
+	if b, err := json.MarshalIndent(projConf, "", "  "); err == nil {
+		os.WriteFile(filepath.Join(dataDir, "projects.json"), b, 0o600)
+	}
 	if b, err := json.Marshal(logos); err == nil {
 		os.WriteFile(filepath.Join(dataDir, "logos.json"), b, 0o600)
 	}

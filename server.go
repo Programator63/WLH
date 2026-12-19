@@ -316,12 +316,13 @@ func globalINI() string {
 	return string(b)
 }
 
-// phpSettings — общие настройки и настройки сайта вместе: у каждого ключа одно значение, сайт перекрывает общее.
+// phpSettings — общие настройки, настройки проекта и сайта вместе: у каждого ключа одно значение, сильнее то, что ближе к сайту.
 func phpSettings(s *Site) [][2]string {
 	global, _ := iniLines(globalINI())
+	proj, _ := iniLines(projOf(s).PHPIni)
 	own, _ := iniLines(s.PHPIni)
 	var out [][2]string
-	for _, kv := range append(global, own...) {
+	for _, kv := range append(append(global, proj...), own...) {
 		if i := slices.IndexFunc(out, func(o [2]string) bool { return o[0] == kv[0] }); i >= 0 {
 			out[i] = kv
 		} else {

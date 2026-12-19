@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -174,6 +175,20 @@ func systemRoutes(mux *http.ServeMux) {
 			return
 		}
 		reply(w, http.StatusOK, map[string]string{"dir": strings.TrimSuffix(dir, "/")})
+	})
+	// картинку для логотипа выбирает системное окно: поле выбора файла в окне программы его не открывает
+	mux.HandleFunc("POST /api/pick-image", func(w http.ResponseWriter, _ *http.Request) {
+		path, err := run("osascript", "-e", `POSIX path of (choose file of type {"public.png", "public.jpeg", "org.webmproject.webp"})`)
+		if err != nil {
+			fail(w, http.StatusBadRequest, errors.New(tr("Файл не выбран")))
+			return
+		}
+		b, err := os.ReadFile(strings.TrimSpace(path))
+		if err != nil || len(b) > 20<<20 {
+			fail(w, http.StatusBadRequest, errors.New(tr("Не получилось прочитать картинку. Подойдёт PNG, JPEG или WebP.")))
+			return
+		}
+		reply(w, http.StatusOK, map[string]string{"url": "data:" + http.DetectContentType(b) + ";base64," + base64.StdEncoding.EncodeToString(b)})
 	})
 
 }

@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -72,6 +74,7 @@ func siteRoutes(mux *http.ServeMux) {
 			}
 		}
 		saveSites()
+		autoHost(in.Domain)
 		reply(w, http.StatusOK, struct{}{})
 	})
 	mux.HandleFunc("DELETE /api/sites/{id}", withSite(func(s *Site) (any, error) {
@@ -162,11 +165,41 @@ func siteRoutes(mux *http.ServeMux) {
 			fail(w, http.StatusBadRequest, errors.New(tr("У сайта нет домена")))
 			return
 		}
-		// macOS покажет системный запрос пароля администратора
-		if _, err := run("osascript", "-e", `do shell script "echo '127.0.0.1 `+domain+`' >> /etc/hosts" with administrator privileges`); err != nil {
+		if err := addHost(domain); err != nil {
 			fail(w, http.StatusBadRequest, err)
 			return
 		}
 		reply(w, http.StatusOK, struct{}{})
 	})
+	// «запомнить выбор»: дальше WLH сам дописывает домен в /etc/hosts при сохранении и запуске сайта
+	mux.HandleFunc("POST /api/auto-hosts", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ On bool }
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in)
+		if in.On {
+			os.WriteFile(autoHostsFile(), nil, 0o600)
+		} else {
+			os.Remove(autoHostsFile())
+		}
+		reply(w, http.StatusOK, struct{}{})
+	})
+}
+
+func autoHostsFile() string { return filepath.Join(dataDir, "autohosts") }
+func autoHosts() bool       { return exists(autoHostsFile()) }
+
+// addHost дописывает домен в /etc/hosts; macOS показывает системный запрос пароля администратора.
+func addHost(domain string) error {
+	if !domainRe.MatchString(domain) { // в root-шелл попадают только [a-z0-9.-]
+		return errors.New(tr("У сайта нет домена"))
+	}
+	_, err := run("osascript", "-e", `do shell script "echo '127.0.0.1 `+domain+`' >> /etc/hosts" with administrator privileges`)
+	return err
+}
+
+// autoHost — то же без вопроса в программе, если пользователь просил запомнить выбор. Только по действию пользователя
+// (сохранил или запустил сайт), не по таймеру: отказ в окне пароля не должен вызывать его снова и снова.
+func autoHost(domain string) {
+	if domain != "" && autoHosts() && !resolvesLocally(domain) {
+		go addHost(domain)
+	}
 }

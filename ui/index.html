@@ -14,7 +14,7 @@
 <header class="top">
   <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true"><rect x="9.3" y="1" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="9.3" y="27.5" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="1" y="9.3" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="27.5" y="9.3" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="14.5" y="1" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="14.5" y="27.5" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="1" y="14.5" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="27.5" y="14.5" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="19.700000000000003" y="1" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="19.700000000000003" y="27.5" width="3" height="3.5" rx=".7" fill="#8C8C8C"/><rect x="1" y="19.700000000000003" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="27.5" y="19.700000000000003" width="3.5" height="3" rx=".7" fill="#8C8C8C"/><rect x="4" y="4" width="24" height="24" rx="4.5" fill="#F2F2F2"/><circle cx="9.5" cy="9.5" r="1.25" fill="#000"/><circle cx="22.5" cy="9.5" r="1.25" fill="#000"/><circle cx="9.5" cy="12.75" r="1.25" fill="#000"/><circle cx="22.5" cy="12.75" r="1.25" fill="#000"/><circle cx="9.5" cy="16.0" r="1.25" fill="#000"/><circle cx="16.0" cy="16.0" r="1.25" fill="#E8202A"/><circle cx="22.5" cy="16.0" r="1.25" fill="#000"/><circle cx="9.5" cy="19.25" r="1.25" fill="#000"/><circle cx="12.75" cy="19.25" r="1.25" fill="#000"/><circle cx="19.25" cy="19.25" r="1.25" fill="#000"/><circle cx="22.5" cy="19.25" r="1.25" fill="#000"/><circle cx="9.5" cy="22.5" r="1.25" fill="#000"/><circle cx="22.5" cy="22.5" r="1.25" fill="#000"/></svg>WLH <small>web local host</small></div>
   <nav aria-label="Разделы">
-    <a href="#overview">Главная</a><a href="#projects">Проекты</a><a href="#sites">Сайты</a><a href="#dbs">Базы</a><a href="#settings">Настройки</a>
+    <a href="#overview">Главная</a><a href="#projects">Проекты</a><a href="#mail">Почта</a><a href="#settings">Настройки</a>
   </nav>
   <div class="row" id="status"></div>
 </header>
@@ -30,8 +30,8 @@
 <div id="pins" class="pg" data-p="overview"></div>
 
 <main class="page pg" data-p="projects" id="pageProjects"></main>
-<main class="page pg" data-p="sites" id="pageSites"></main>
-<main class="page pg" data-p="dbs" id="pageDbs"></main>
+<main class="page pg" data-p="project" id="pageProject"></main>
+<main class="page pg" data-p="mail" id="pageMail"></main>
 <main class="page pg" data-p="settings" id="pageSettings"></main>
 <main class="page pg" data-p="site" id="pageSite" data-tab="logs">
   <div id="siteHead" style="display: contents"></div>
@@ -76,6 +76,12 @@
 <dialog id="editDialog">
   <form id="editForm">
     <h2 id="editTitle"></h2>
+    <ol class="steps" id="editSteps"><li>Основа</li><li>Версия</li><li>Сайт</li></ol>
+    <div class="s1"><span class="lbl">Основа</span><div class="bcards" id="baseCards"></div></div>
+    <div class="s2">
+      <span class="lbl">Версия</span><div class="vchips" id="verChips"></div>
+      <label id="presetRow">Как запускать <select id="preset"></select></label>
+    </div>
     <div class="fields">
       <label>Название <input name="name" required autocomplete="off"></label>
       <label>Проект <select name="project"></select></label>
@@ -84,18 +90,8 @@
       <label>Папка проекта <input name="dir" required placeholder="/Users/me/code/site" autocomplete="off" spellcheck="false"></label>
       <button type="button" class="btn" id="pickBtn">Выбрать…</button>
     </div>
-    <label>Тип
-      <select id="preset">
-        <option value="">Своя команда (бот, воркер, что угодно)</option>
-        <option value="@php">PHP — сервер WLH: домен, HTTPS и настройки без команд</option>
-        <option value="php -S 127.0.0.1:$PORT -t public">PHP — Laravel / Symfony (папка public)</option>
-        <option value="php -S 127.0.0.1:$PORT">PHP — корень проекта</option>
-        <option value="npm run dev -- --port $PORT">Node — npm run dev</option>
-        <option value="npm start">Node — npm start (порт в переменной PORT)</option>
-      </select>
-    </label>
     <input type="hidden" name="server">
-    <label>Версия PHP или Node <select name="runtime"></select></label>
+    <select name="runtime" hidden></select>
     <label class="cmd">Команда запуска <input name="command" class="mono" required placeholder="node bot.js" autocomplete="off" spellcheck="false"></label>
     <div class="fields">
       <label>Домен <input name="domain" placeholder="site.test (необязательно)" autocomplete="off" spellcheck="false"></label>
@@ -114,7 +110,9 @@
     <div class="foot">
       <button type="button" class="btn danger" id="deleteBtn">Удалить сайт</button>
       <button type="button" class="btn" data-close>Отмена</button>
-      <button class="btn primary">Сохранить</button>
+      <button type="button" class="btn" id="stepBack">Назад</button>
+      <button type="button" class="btn primary" id="stepNext">Далее</button>
+      <button class="btn primary" id="editSave">Сохранить</button>
     </div>
   </form>
 </dialog>
@@ -122,19 +120,18 @@
 <dialog id="projDialog">
   <form id="projForm">
     <h2 id="projTitle"></h2>
-    <div class="fields">
-      <label>Название <input name="rename" required maxlength="60" autocomplete="off"></label>
-      <label style="flex: 0 0 90px">Цвет <input name="color" type="color" style="height: 40px; padding: 4px"></label>
-    </div>
-    <div class="row" style="justify-content: flex-start; margin-bottom: 14px">
-      <span id="projLogoView" class="big"></span>
-      <button type="button" class="btn sm" id="projLogoPick">Загрузить логотип</button>
-      <button type="button" class="btn sm" id="projLogoDrop">Убрать</button>
-      <input type="file" id="projLogoFile" accept="image/png,image/jpeg,image/webp" hidden>
-    </div>
-    <div class="row" id="projAdd" style="justify-content: flex-start; margin-bottom: 14px">
-      <button type="button" class="btn sm" id="projAddSite">Добавить сайт</button>
-      <button type="button" class="btn sm" id="projAddDb">Добавить базу</button>
+    <div class="pform">
+      <span id="projLogoView"></span>
+      <div>
+        <label>Название <input name="rename" required maxlength="60" autocomplete="off"></label>
+        <span class="lbl">Цвет</span>
+        <div class="swatches" id="projColors"><input name="color" type="color" aria-label="Свой цвет" title="Свой цвет"></div>
+        <span class="lbl">Логотип</span>
+        <div class="row">
+          <button type="button" class="btn sm" id="projLogoPick">Загрузить логотип</button>
+          <button type="button" class="btn sm" id="projLogoDrop">Убрать</button>
+        </div>
+      </div>
     </div>
     <p class="error" id="projError" role="alert"></p>
     <div class="foot">
@@ -148,7 +145,10 @@
 <dialog id="dbDialog">
   <form id="dbForm">
     <h2 id="dbTitle">Новая база данных</h2>
-    <label>СУБД и версия <select id="dbEngine" required></select></label>
+    <ol class="steps" id="dbSteps"><li>СУБД</li><li>Версия</li><li>База</li></ol>
+    <div class="s1"><span class="lbl">СУБД</span><div class="bcards" id="dbCards"></div></div>
+    <div class="s2"><span class="lbl">Версия</span><div class="vchips" id="dbChips"></div></div>
+    <select id="dbEngine" hidden></select>
     <input type="hidden" name="kind"><input type="hidden" name="runtime">
     <div class="fields">
       <label>Название <input name="name" required autocomplete="off"></label>
@@ -159,15 +159,26 @@
     <div class="foot">
       <button type="button" class="btn danger" id="dbDelete">Удалить базу</button>
       <button type="button" class="btn" data-close>Отмена</button>
+      <button type="button" class="btn" id="dbBack">Назад</button>
+      <button type="button" class="btn primary" id="dbNext">Далее</button>
       <button class="btn primary" id="dbSave">Создать</button>
     </div>
   </form>
 </dialog>
 
+<dialog id="crashDialog">
+  <form method="dialog">
+    <h2 id="crashTitle"></h2>
+    <p id="crashText"></p>
+    <pre id="crashRaw" class="mono"></pre>
+    <div class="foot"><button type="button" class="btn" id="crashLogs">Открыть логи</button><button class="btn primary">Закрыть</button></div>
+  </form>
+</dialog>
 <dialog id="askDialog">
   <form method="dialog">
     <h2 id="askTitle"></h2>
     <p id="askText"></p>
+    <label class="chk" id="askKeepRow" hidden><input type="checkbox" id="askKeep"> <span id="askKeepText"></span></label>
     <div class="foot"><button class="btn" value="no">Отмена</button><button class="btn danger" value="yes" id="askYes"></button></div>
   </form>
 </dialog>
@@ -184,6 +195,7 @@
 <script src="js/pages/databases.js"></script>
 <script src="js/pages/site.js"></script>
 <script src="js/pages/settings.js"></script>
+<script src="js/pages/mail.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

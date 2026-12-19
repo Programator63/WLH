@@ -70,7 +70,9 @@ function pageSettings() {
       : [el('p', {}, tr('Локальный центр сертификации не добавлен в доверенные, поэтому браузер покажет предупреждение о небезопасном сайте. macOS спросит пароль.')), trust('s:trust')],
       el('p', { className: 'mono' }, state.dataDir + '/ca.crt')),
     card(tr('Домены'), !lost.length ? el('p', {}, sites.some(s => s.domain) ? tr('Все домены указывают на этот компьютер.') : tr('Доменов пока нет. Домены *.localhost работают без настройки.'))
-      : lost.map(s => hostsNote(s, 's:hosts:' + s.id))),
+      : lost.map(s => hostsNote(s, 's:hosts:' + s.id)),
+      el('label', { className: 'chk' }, el('input', { type: 'checkbox', key: 's:autohosts', checked: state.autoHosts, onchange: e => act('POST', 'auto-hosts', { on: e.target.checked }) }),
+        el('span', {}, tr('Добавлять домены в /etc/hosts самому, без вопроса — при сохранении и запуске сайта. macOS спросит пароль.')))),
     card(tr('Версия'), el('p', {}, state.version === 'dev' ? tr('Сборка для разработки — обновления не проверяются.')
         : state.update ? tr('Установлена {0}, доступна {1}.', state.version, state.update) + (state.canUpdate ? tr(' Запущенные сайты и базы остановятся и поднимутся снова после перезапуска.') : '')
         : tr('Установлена {0} — это последняя версия.', state.version)),

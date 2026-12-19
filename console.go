@@ -30,8 +30,9 @@ func siteEnv(s *Site) []string {
 			env = append(env, "PHP_INI_SCAN_DIR="+dir)
 		}
 	}
+	proj, _ := envLines(projOf(s).Env) // переменные проекта; у сайта с тем же именем — сильнее
 	own, _ := envLines(s.Env)
-	return append(env, own...)
+	return append(append(env, proj...), own...)
 }
 
 // composerShim делает команду composer доступной в консоли: скрипт в <data>/bin запускает скачанный WLH composer.phar.

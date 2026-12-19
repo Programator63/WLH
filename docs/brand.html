@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WLH — брендбук</title>
+<meta name="description" content="Визуальный язык WLH: точки, стекло, моно и красный сигнал.">
+<link rel="icon" href="site/icon.svg">
+<style>
+/* Токены бренда. Те же значения — в docs/index.html и ui/style.css. */
+:root {
+  color-scheme: dark;
+  --bg: #000; --panel: #0B0B0B; --tile: #141414; --line: #262626;
+  --text: #F2F2F2; --dim: #8C8C8C; --idle: #5C5C5C; --red: #E8202A;
+  --glass: rgb(60 60 60 / .42); --glass-deep: rgb(14 14 14 / .72); --glass-tint: rgb(255 255 255 / .06); --glass-edge: rgb(255 255 255 / .1);
+  --blur: blur(36px) saturate(1.3);
+  --r-pill: 99px; --r-card: 20px; --r-tile: 8px;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { margin: 0; background: var(--bg) radial-gradient(circle, #2A2A2A 0 1.2px, transparent 1.7px) 0 0 / 96px 96px; color: var(--text); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 6px; }
+code { font: 13px var(--mono); }
+.cap { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.dots { font: 900 1em/.82 "Arial Black", "Helvetica Neue", system-ui, sans-serif; color: transparent;
+  background: radial-gradient(circle, var(--c, var(--text)) 0 38%, transparent 42%) 0 0 / var(--dot, 7px) var(--dot, 7px); -webkit-background-clip: text; background-clip: text; }
+.glass { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--glass-edge); }
+.led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+
+/* шапка: плавающая стеклянная полоса, как панель навигации у Nothing */
+header { position: fixed; top: 12px; left: 50%; translate: -50% 0; z-index: 5; width: min(1120px, calc(100% - 24px)); display: flex; align-items: center; gap: 20px; padding: 8px 10px 8px 16px; border-radius: var(--r-pill); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 15px var(--mono); letter-spacing: .06em; }
+.brand img { width: 28px; height: 28px; }
+header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
+header nav a { text-decoration: none; font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+header nav a:hover { color: var(--text); }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+.hero { padding: 150px 0 60px; }
+.hero h1 { margin: 22px 0 0; font-size: clamp(90px, 17vw, 210px); --dot: clamp(5px, .8vw, 9px); }
+.hero p { max-width: 640px; margin: 30px 0 0; font-size: clamp(18px, 2vw, 22px); line-height: 1.45; }
+.hero p b { font-weight: 400; color: var(--dim); }
+
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+section > .wrap { display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
+section h2 { margin: 6px 0 0; font: 500 28px/1.1 var(--sans); letter-spacing: -.02em; }
+section .n { font: 11px var(--mono); color: var(--red); letter-spacing: .1em; }
+.body > p { margin: 0 0 18px; max-width: 640px; color: var(--dim); }
+.body > p b, li b { color: var(--text); font-weight: 500; }
+h3 { margin: 30px 0 12px; font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.tile { padding: 18px; border-radius: var(--r-tile); background: var(--tile); }
+.tile b { display: block; font: 500 15px var(--sans); margin-bottom: 4px; }
+.tile span { color: var(--dim); font-size: 14px; }
+ul.rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 700px; }
+ul.rules li { padding-left: 20px; position: relative; color: var(--dim); }
+ul.rules li::before { content: ""; position: absolute; left: 0; top: .65em; width: 6px; height: 6px; border-radius: 50%; background: var(--idle); }
+ul.rules.no li::before { background: var(--red); }
+
+/* логотип */
+.logos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.logos > div { display: grid; place-items: center; gap: 14px; padding: 34px 18px 18px; border-radius: var(--r-tile); background: var(--tile); min-height: 210px; }
+.logos .light { background: #F2F2F2; color: #000; } .logos .light .cap { color: #595A5A; }
+.logos img { width: 84px; height: 84px; }
+.logos .word { font-size: 74px; --dot: 4px; }
+.logos .lock { display: flex; align-items: center; gap: 12px; font: 700 26px var(--mono); letter-spacing: .06em; }
+.logos .lock img { width: 44px; height: 44px; }
+
+/* цвет */
+.sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sw div { border-radius: var(--r-tile); overflow: hidden; background: var(--tile); }
+.sw i { display: block; height: 84px; background: var(--c); border-bottom: 1px solid var(--line); }
+.sw b { display: block; padding: 12px 14px 0; font: 500 14px var(--sans); }
+.sw span { display: block; padding: 2px 14px 12px; font: 11px var(--mono); color: var(--dim); }
+
+/* типографика */
+.type { display: grid; gap: 8px; }
+.type > div { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; padding: 22px 18px; border-radius: var(--r-tile); background: var(--tile); }
+.type .d { font-size: 76px; --dot: 4px; }
+.type .s { font: 500 40px/1.05 var(--sans); letter-spacing: -.02em; }
+.type .t { color: var(--dim); max-width: 520px; }
+.type .m { font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.type .c { font: 13px/1.7 var(--mono); }
+
+/* точки */
+.dotrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.dotrow > div { flex: 1 1 130px; display: grid; justify-items: center; gap: 12px; padding: 22px 12px 14px; border-radius: var(--r-tile); background: var(--tile); }
+.dotrow svg { height: 46px; width: auto; }
+.big { font-size: 150px; --c: var(--red); --dot: 7px; }
+
+/* стекло */
+.stage { position: relative; border-radius: var(--r-card); overflow: hidden; min-height: 460px; background: #000 url(site/board.jpg) center / cover; display: grid; gap: 14px; align-content: space-between; padding: 16px; }
+.stage .bar { justify-self: center; display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); }
+.stage .bar span { padding: 6px 15px; border-radius: var(--r-pill); font-size: 14px; color: #CFCFCF; }
+.stage .bar span.on { background: var(--text); color: #000; }
+.stage .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; justify-content: space-between; }
+.widget { width: 210px; padding: 16px; border-radius: var(--r-card); }
+.widget b { display: block; font-size: 64px; margin: 10px 0 12px; --dot: 4px; }
+.buy { flex: 0 1 420px; padding: 8px; border-radius: var(--r-card); display: grid; gap: 6px; }
+.buy .head { display: flex; justify-content: space-between; align-items: center; padding: 10px 10px 6px; font: 700 15px var(--mono); letter-spacing: .06em; }
+.buy .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.buy .opts span { padding: 14px; border-radius: 14px; background: var(--glass-tint); text-align: center; font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.mats { margin-top: 8px; }
+
+/* компоненты */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--r-pill); border: 1px solid #3A3A3A; background: none; color: var(--text); font: 500 14px var(--sans); text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s, transform .15s var(--ease); }
+.btn:hover { border-color: var(--text); } .btn:active { transform: scale(.97); }
+.btn.white { background: var(--text); border-color: var(--text); color: #000; }
+.btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.wide { justify-content: center; padding: 14px; border-radius: 14px; font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.demo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 22px 18px; border-radius: var(--r-tile); background: var(--tile); }
+.tag { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.tag.inv { background: var(--text); border-color: var(--text); color: #000; }
+.field { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #000; color: var(--text); font: 14px var(--mono); width: 230px; }
+.field:focus { outline: none; border-color: var(--text); }
+.toast { width: 300px; padding: 12px 14px 14px; border-radius: 14px; display: grid; gap: 6px; }
+.toast b { font: 500 14px var(--sans); } .toast span { font-size: 13px; color: #BDBDBD; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.status i { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--text)); }
+
+/* движение */
+.motion > div { flex: 1 1 200px; }
+.pulse { animation: blink 2s steps(1) infinite; } @keyframes blink { 50% { opacity: .25; } }
+.riser { display: block; width: 46px; height: 46px; border-radius: 10px; background: var(--text); animation: rise 2.4s var(--ease) infinite; } @keyframes rise { 0%, 20% { opacity: 0; transform: translateY(22px); } 60%, 100% { opacity: 1; transform: none; } }
+.filler { position: relative; font-size: 46px; --dot: 4px; --c: #2E2E2E; }
+.filler::after { content: "WLH"; position: absolute; inset: 0; color: transparent; background: radial-gradient(circle, var(--text) 0 38%, transparent 42%) 0 0 / 4px 4px; -webkit-background-clip: text; background-clip: text; animation: fill 2.4s steps(18) infinite; } @keyframes fill { from { clip-path: inset(0 100% 0 0); } 60%, to { clip-path: inset(0); } }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
+td:first-child { color: var(--dim); } td s { color: var(--idle); }
+footer { padding: 30px 0 60px; border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
+footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: var(--text); }
+
+@media (max-width: 820px) {
+  header nav { display: none; } header { width: auto; left: 12px; translate: none; }
+  section > .wrap { grid-template-columns: 1fr; gap: 16px; }
+  .logos { grid-template-columns: 1fr; } .type > div { grid-template-columns: 1fr; gap: 8px; }
+  .hero { padding-top: 110px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pulse, .riser, .filler::after { animation: none; } .filler::after { clip-path: none; } }
+</style>
+</head>
+<body>
+<header class="glass">
+  <a class="brand" href="./"><img src="site/icon.svg" alt=""> WLH</a>
+  <nav aria-label="Разделы">
+    <a href="#idea">Суть</a><a href="#logo">Логотип</a><a href="#color">Цвет</a><a href="#type">Шрифт</a><a href="#dots">Точки</a><a href="#glass">Стекло</a><a href="#ui">Компоненты</a><a href="#motion">Движение</a><a href="#voice">Голос</a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <span class="cap"><i class="led pulse"></i>&nbsp; Брендбук · версия 1 · декабрь 2026</span>
+    <h1 class="dots" aria-label="WLH">WLH</h1>
+    <p>Точки, стекло, моноширинный текст и один красный сигнал. <b>Этот документ — источник правды для программы, сайта и всего, что выходит под именем WLH.</b></p>
+  </div>
+
+  <section id="idea"><div class="wrap">
+    <div><span class="n">01</span><h2>Суть</h2></div>
+    <div class="body">
+      <p>WLH — <b>инструмент, а не витрина</b>. Он выглядит как прибор: чёрный корпус, плата под стеклом, индикаторы. Язык вдохновлён Nothing — железо на виду, точечная матрица, матовое стекло, — но собран из своих деталей.</p>
+      <div class="grid">
+        <div class="tile"><b>Железо на виду</b><span>Проекты — модули платы, сайты — чипы. Интерфейс показывает устройство, а не прячет его.</span></div>
+        <div class="tile"><b>Монохром</b><span>Чёрный, белый, серые. Цвет несёт данные: язык, проект, состояние.</span></div>
+        <div class="tile"><b>Один сигнал</b><span>Красный — это лампочка. Он зовёт взгляд, поэтому его мало.</span></div>
+        <div class="tile"><b>Стекло поверх</b><span>Всё, что плавает над содержимым, — матовое стекло, а не глухая плашка.</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="logo"><div class="wrap">
+    <div><span class="n">02</span><h2>Логотип</h2></div>
+    <div class="body">
+      <p>Знак — чип с выводами. Название пишется <b>WLH</b>, заглавными, без точек. Расшифровка «web local host» — только строчными и только рядом со знаком.</p>
+      <div class="logos">
+        <div><img src="site/icon.svg" alt="Знак WLH"><span class="cap">Знак</span></div>
+        <div><b class="dots word">WLH</b><span class="cap">Точечное написание</span></div>
+        <div><span class="lock"><img src="site/icon.svg" alt="">WLH</span><span class="cap">Знак + моно</span></div>
+      </div>
+      <h3>Правила</h3>
+      <ul class="rules">
+        <li><b>Поле.</b> Вокруг знака свободно не меньше ширины одного вывода чипа со всех сторон.</li>
+        <li><b>Размер.</b> Знак — от 20 px. Точечное написание — от 48 px по высоте: мельче точки сливаются, там используется моно.</li>
+        <li><b>Фон.</b> Чёрный или почти чёрный. На светлом фоне — чёрное написание, знак не перекрашивается.</li>
+      </ul>
+      <h3>Нельзя</h3>
+      <ul class="rules no">
+        <li>Красить знак в красный или в цвет проекта.</li>
+        <li>Писать «Wlh», «W.L.H.» или «WLH Server».</li>
+        <li>Класть знак на фотографию без стеклянной подложки.</li>
+        <li>Добавлять тень, свечение, обводку или градиент.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="color"><div class="wrap">
+    <div><span class="n">03</span><h2>Цвет</h2></div>
+    <div class="body">
+      <p>Палитра — шесть нейтральных и один сигнальный. Цвета языков и проектов — это <b>данные</b>, а не оформление: они живут только в значках и на плате.</p>
+      <div class="sw">
+        <div style="--c:#000"><i></i><b>Чёрный</b><span>#000000 · --bg</span></div>
+        <div style="--c:#0B0B0B"><i></i><b>Панель</b><span>#0B0B0B · --panel</span></div>
+        <div style="--c:#141414"><i></i><b>Плитка</b><span>#141414 · --tile</span></div>
+        <div style="--c:#262626"><i></i><b>Линия</b><span>#262626 · --line</span></div>
+        <div style="--c:#5C5C5C"><i></i><b>Выключено</b><span>#5C5C5C · --idle</span></div>
+        <div style="--c:#8C8C8C"><i></i><b>Вторичный</b><span>#8C8C8C · --dim</span></div>
+        <div style="--c:#F2F2F2"><i></i><b>Белый</b><span>#F2F2F2 · --text</span></div>
+        <div style="--c:#E8202A"><i></i><b>Сигнал</b><span>#E8202A · --red</span></div>
+      </div>
+      <h3>Как пользоваться красным</h3>
+      <ul class="rules">
+        <li><b>Индикатор:</b> точка состояния, упавший сайт, счётчик работающих на главной.</li>
+        <li><b>Одно главное действие на экран:</b> «Скачать», «Добавить сайт», «Запустить». Второй красной кнопки рядом быть не может.</li>
+        <li><b>Ошибка:</b> точка и текст ошибки. Фон и рамка остаются нейтральными.</li>
+      </ul>
+      <ul class="rules no" style="margin-top:10px">
+        <li>Красные заголовки, красные рамки карточек, красный фон у блоков.</li>
+        <li>Зелёный как «всё хорошо». Работает — белая точка, остановлено — серая, упало — красная.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="type"><div class="wrap">
+    <div><span class="n">04</span><h2>Шрифт</h2></div>
+    <div class="body">
+      <p>Три голоса, у каждого своя работа. Свои шрифты не подключаются: всё системное, поэтому программа и сайт открываются мгновенно.</p>
+      <div class="type">
+        <div><span class="cap">Точки</span><b class="dots d">9/13</b></div>
+        <div><span class="cap">Гротеск 500</span><div><div class="s">Добавили папку — получили сайт</div><div class="t" style="margin-top:8px">Заголовки и текст. Вес 500 для заголовков и 400 для текста, без жирного. Сужение −0,02em у крупных строк.</div></div></div>
+        <div><span class="cap">Моно, заглавные</span><div class="m">Сайты · Порт · Состояние · Доступно версий: 8</div></div>
+        <div><span class="cap">Моно</span><div class="c">shop.localhost:8443<br>$ php artisan migrate</div></div>
+      </div>
+      <table style="margin-top:14px">
+        <tr><th>Голос</th><th>Где</th><th>Размер</th></tr>
+        <tr><td>Точки</td><td>Название, большие цифры, шаги, лоадер</td><td>от 48 px, только заглавные и цифры</td></tr>
+        <tr><td>Гротеск</td><td>Заголовки, абзацы, кнопки в программе</td><td>28–52 / 16 / 14</td></tr>
+        <tr><td>Моно, заглавные</td><td>Подписи, колонки таблиц, метки, навигация сайта</td><td>11, разрядка .12em</td></tr>
+        <tr><td>Моно</td><td>Адреса, порты, версии, команды, логи</td><td>13</td></tr>
+      </table>
+    </div>
+  </div></section>
+
+  <section id="dots"><div class="wrap">
+    <div><span class="n">05</span><h2>Точки</h2></div>
+    <div class="body">
+      <p>Точка — наш пиксель. Из точек набраны название, цифры и логотипы технологий; точками размечен фон. <b>Точки — акцент, не обои:</b> если читать труднее, точки не нужны.</p>
+      <div class="demo"><b class="dots big">9</b><div><span class="cap">Работает</span><div style="font:24px var(--mono);color:var(--dim)">из 13</div></div></div>
+      <h3>Логотипы технологий</h3>
+      <div class="dotrow" id="tech"></div>
+      <h3>Правила</h3>
+      <ul class="rules">
+        <li><b>Сетка фона</b> редкая: точка 1,2 px каждые 96 px. Плотная сетка — только на плате, где она означает текстолит.</li>
+        <li><b>Точечные логотипы</b> собираются скриптом <code>tools/dotlogos.py</code> из официальных значков и красятся в цвет технологии.</li>
+        <li><b>Красная точка</b> мигает раз в две секунды и только там, где что-то живое: загрузка, запись, работающий процесс.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="glass"><div class="wrap">
+    <div><span class="n">06</span><h2>Стекло</h2></div>
+    <div class="body">
+      <p>Второй материал после точек. Стекло — <b>матовое, тёмное, без блеска</b>: оно показывает, что слой лежит поверх другого, и ничего не украшает.</p>
+      <div class="stage">
+        <div class="bar glass"><span class="on">Главная</span><span>Проекты</span><span>Сайты</span><span>Базы</span></div>
+        <div class="row">
+          <div class="widget glass"><span class="cap"><i class="led"></i>&nbsp; CPU</span><b class="dots">42</b><span class="cap">RAM 65% · SSD 68%</span></div>
+          <div class="buy glass">
+            <div class="head"><span>WLH 0.4</span><span class="tag">macOS 11+</span></div>
+            <div class="opts"><span>Apple Silicon</span><span>Intel</span></div>
+            <a class="btn white wide" href="https://github.com/Programator63/WLH/releases/latest/download/WLH.dmg">Скачать · бесплатно</a>
+          </div>
+        </div>
+      </div>
+      <div class="grid mats">
+        <div class="tile"><b>Стекло</b><span><code>rgb(60 60 60 / .42)</code><br>панель навигации, виджеты, уведомления</span></div>
+        <div class="tile"><b>Глубокое стекло</b><span><code>rgb(14 14 14 / .72)</code><br>страницы и диалоги с текстом</span></div>
+        <div class="tile"><b>Тонировка</b><span><code>rgb(255 255 255 / .06)</code><br>кнопки и поля внутри стекла</span></div>
+        <div class="tile"><b>Размытие и кромка</b><span><code>blur(36px) saturate(1.3)</code><br>кромка 1 px, белый 10%</span></div>
+      </div>
+      <h3>Правила</h3>
+      <ul class="rules">
+        <li><b>Стекло только там, где под ним что-то есть:</b> плата, снимок, другой слой. На пустом чёрном фоне — обычная панель.</li>
+        <li><b>Один слой стекла.</b> Внутри стекла — тонировка, а не второе размытие.</li>
+        <li><b>Текст на стекле</b> — белый или #BDBDBD; серый <code>--dim</code> на стекле читается плохо.</li>
+      </ul>
+      <ul class="rules no" style="margin-top:10px">
+        <li>Блики, радужные переливы, цветные градиенты под стеклом.</li>
+        <li>Тень вместо размытия.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="ui"><div class="wrap">
+    <div><span class="n">07</span><h2>Компоненты</h2></div>
+    <div class="body">
+      <p>Управляющие элементы — <b>капсулы и круги</b>, контейнеры — скруглённые прямоугольники. Три радиуса на всё.</p>
+      <table>
+        <tr><th>Радиус</th><th>Значение</th><th>Где</th></tr>
+        <tr><td>Капсула</td><td>99 px</td><td>кнопки, навигация, метки, переключатели</td></tr>
+        <tr><td>Карточка</td><td>20 px</td><td>страница, виджет, диалог; 12–14 px у полей и уведомлений</td></tr>
+        <tr><td>Плитка</td><td>8 px</td><td>снимки, плитки сетки, образцы</td></tr>
+      </table>
+      <h3>Кнопки</h3>
+      <div class="demo"><button class="btn primary">Добавить сайт</button><button class="btn white">Открыть</button><button class="btn">Управление</button><button class="btn" style="color:#FF6A72">Удалить</button></div>
+      <h3>Метки и состояния</h3>
+      <div class="demo"><span class="tag">PHP 8.5</span><span class="tag inv">Сегодня</span><span class="tag"><i class="led"></i>Зависимости не установлены</span><span class="status"><i></i>Работает</span><span class="status" style="--c:var(--idle)"><i></i>Остановлен</span><span class="status" style="--c:var(--red)"><i></i>Упал</span></div>
+      <h3>Поле и уведомление</h3>
+      <div class="demo" style="background:#000 url(site/board.jpg) 30% 40% / 900px"><input class="field" value="shop.localhost" aria-label="Домен">
+        <div class="toast glass"><span class="cap"><i class="led"></i>&nbsp; Сайт · shop</span><b>Процесс упал</b><span>Порт 9101 уже занят другой программой.</span></div></div>
+      <h3>Отступы</h3>
+      <p>Шкала 4 · 8 · 16 · 24 · 40 · 64. Между плитками — 8, внутри карточки — 16–24, между разделами — 40–64.</p>
+    </div>
+  </div></section>
+
+  <section id="motion"><div class="wrap">
+    <div><span class="n">08</span><h2>Движение</h2></div>
+    <div class="body">
+      <p>Движение объясняет, что произошло, и заканчивается быстро. Одна кривая на всё: <code>cubic-bezier(.2, .8, .2, 1)</code>.</p>
+      <div class="dotrow motion">
+        <div><i class="led pulse" style="width:14px;height:14px;margin:16px"></i><span class="cap">Сигнал · 2 с, ступенькой</span></div>
+        <div><i class="riser"></i><span class="cap">Появление · 0,7 с</span></div>
+        <div><b class="dots filler">WLH</b><span class="cap">Заполнение точками</span></div>
+      </div>
+      <table style="margin-top:14px">
+        <tr><th>Что</th><th>Сколько</th></tr>
+        <tr><td>Наведение, нажатие</td><td>150 мс</td></tr>
+        <tr><td>Смена состояния, вкладки</td><td>250–300 мс</td></tr>
+        <tr><td>Появление блока, уведомление</td><td>600–700 мс, со сдвигом 26 px</td></tr>
+        <tr><td>Импульсы по дорожкам</td><td>непрерывно, только пока что-то работает</td></tr>
+      </table>
+      <p style="margin-top:14px">При системной настройке «Уменьшение движения» всё, кроме смены состояния, отключается.</p>
+    </div>
+  </div></section>
+
+  <section id="voice"><div class="wrap">
+    <div><span class="n">09</span><h2>Голос</h2></div>
+    <div class="body">
+      <p>Говорим <b>коротко и по-человечески</b>, как коллега за соседним столом. Сначала что случилось, потом что сделать.</p>
+      <table>
+        <tr><th>Вместо</th><th>Пишем</th></tr>
+        <tr><td><s>Упс! Что-то пошло не так</s></td><td>Процесс упал: порт 9101 уже занят</td></tr>
+        <tr><td><s>exit status 2</s></td><td>Зависимости не установились — строка с причиной из вывода</td></tr>
+        <tr><td><s>Революционный локальный сервер нового поколения</s></td><td>Сайты, боты и базы данных на вашем Mac</td></tr>
+        <tr><td><s>Вы уверены, что хотите продолжить?</s></td><td>Удалить сайт shop? Папка проекта останется на месте</td></tr>
+      </table>
+      <ul class="rules" style="margin-top:16px">
+        <li>Кнопка называет действие: «Установить», «Запустить всё», а не «ОК».</li>
+        <li>Никаких восклицательных знаков, эмодзи и слова «просто».</li>
+        <li>Технические слова — как есть и моноширинным: <code>.env</code>, <code>composer install</code>, <code>shop.localhost</code>.</li>
+        <li>Русский и английский равноправны: каждая строка есть на обоих.</li>
+      </ul>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap cap"><span>WLH · web local host · брендбук</span><span><a href="./">Сайт</a> · <a href="https://github.com/Programator63/WLH">GitHub</a></span></div></footer>
+
+<script src="site/logos.js"></script>
+<script>
+// точечные логотипы — те же данные, что в программе
+const NAMES = { php: 'PHP', node: 'Node.js', composer: 'Composer', postgres: 'PostgreSQL', mysql: 'MySQL', redis: 'Redis', mongodb: 'MongoDB' };
+document.getElementById('tech').innerHTML = Object.keys(NAMES).filter(k => LOGO[k]).map(k => {
+  const [color, rows] = LOGO[k];
+  return `<div><svg viewBox="0 0 ${rows[0].length} ${rows.length}" fill="${color}" role="img" aria-label="${NAMES[k]}">` +
+    rows.flatMap((r, y) => [...r].map((c, x) => c < 2 ? '' : `<circle cx="${x + .5}" cy="${y + .5}" r="${(.16 + .3 * c / 9).toFixed(2)}"/>`)).join('') + `</svg><span class="cap">${NAMES[k]}</span></div>`;
+}).join('');
+</script>
+</body>
+</html>

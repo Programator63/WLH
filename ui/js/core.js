@@ -28,7 +28,8 @@ const toast = (text, kind = 'ok', title = '', src = '', site = '') => {
   const t = el('div', { className: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status' },
     el('div', { className: 'src' }, el('span', {}, src || (kind === 'bad' ? tr('Ошибка') : 'WLH')), el('time', {}, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))),
     el('b', {}, title), text && el('p', { className: 'mono' }, text),
-    site && el('button', { className: 'btn sm', onclick: () => { close(); openLogs(site); } }, tr('Открыть логи')),
+    site.startsWith('mail:') ? el('button', { className: 'btn sm', onclick: () => { close(); openMail(site.slice(5)); } }, tr('Открыть письмо'))
+      : site && el('button', { className: 'btn sm', onclick: () => { close(); openLogs(site); } }, tr('Открыть логи')),
     el('button', { className: 'x', ariaLabel: tr('Закрыть'), onclick: close }, '×'));
   $('toasts').prepend(t);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
@@ -43,8 +44,10 @@ const showNotices = list => {
 };
 const act = (method, url, body) => api(method, url, body).then(() => alertBox(), e => alertBox(e.message)).then(refresh);
 // confirm() в окне приложения не работает — свой диалог
-const ask = (title, text, yes) => new Promise(res => {
+// keep — подпись галочки «запомнить выбор»; отмечена ли она, читают из $('askKeep').checked
+const ask = (title, text, yes, keep = '') => new Promise(res => {
   $('askTitle').textContent = title; $('askText').textContent = text; $('askYes').textContent = yes;
+  $('askKeepRow').hidden = !keep; $('askKeepText').textContent = keep; $('askKeep').checked = false; $('askYes').classList.toggle('danger', !keep); $('askYes').classList.toggle('primary', !!keep);
   $('askDialog').onclose = () => res($('askDialog').returnValue === 'yes');
   $('askDialog').returnValue = 'no'; $('askDialog').showModal();
 });

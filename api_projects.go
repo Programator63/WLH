@@ -38,8 +38,9 @@ func projectRoutes(mux *http.ServeMux) {
 		var in struct {
 			Name, Rename, Color string
 			Logo                *string // nil — не трогать, пусто — убрать
+			Env, PHPIni         *string // nil — не трогать
 		}
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<18)).Decode(&in); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); err != nil {
 			fail(w, http.StatusBadRequest, errors.New(tr("Некорректные данные")))
 			return
 		}
@@ -56,6 +57,18 @@ func projectRoutes(mux *http.ServeMux) {
 			fail(w, http.StatusBadRequest, errors.New(tr("Логотип должен быть картинкой PNG, JPEG или WebP")))
 			return
 		}
+		if in.Env != nil {
+			if _, err := envLines(*in.Env); err != nil {
+				fail(w, http.StatusBadRequest, err)
+				return
+			}
+		}
+		if in.PHPIni != nil {
+			if _, err := iniLines(*in.PHPIni); err != nil {
+				fail(w, http.StatusBadRequest, err)
+				return
+			}
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		if in.Rename != "" && in.Rename != in.Name {
@@ -68,6 +81,10 @@ func projectRoutes(mux *http.ServeMux) {
 			if l, ok := logos[in.Name]; ok {
 				logos[in.Rename] = l
 				delete(logos, in.Name)
+			}
+			if c, ok := projConf[in.Name]; ok {
+				projConf[in.Rename] = c
+				delete(projConf, in.Name)
 			}
 			for _, s := range sites {
 				if s.Project == in.Name {
@@ -87,6 +104,16 @@ func projectRoutes(mux *http.ServeMux) {
 				logos[in.Name] = *in.Logo
 			}
 		}
+		if in.Env != nil || in.PHPIni != nil {
+			c := projConf[in.Name]
+			if in.Env != nil {
+				c.Env = *in.Env
+			}
+			if in.PHPIni != nil {
+				c.PHPIni = *in.PHPIni
+			}
+			projConf[in.Name] = c
+		}
 		saveColors()
 		reply(w, http.StatusOK, struct{}{})
 	})
@@ -103,6 +130,7 @@ func projectRoutes(mux *http.ServeMux) {
 		}
 		delete(colors, in.Name)
 		delete(logos, in.Name)
+		delete(projConf, in.Name)
 		saveColors()
 		reply(w, http.StatusOK, struct{}{})
 	})

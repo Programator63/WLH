@@ -57,6 +57,9 @@ func withSite(fn func(s *Site) (any, error)) http.HandlerFunc {
 func setEnabled(on bool) http.HandlerFunc {
 	return withSite(func(s *Site) (any, error) {
 		setRunning(s, on)
+		if on {
+			autoHost(s.Domain)
+		}
 		return struct{}{}, nil
 	})
 }
@@ -94,7 +97,7 @@ func routes() http.Handler {
 		if fresh {
 			saveColors()
 		}
-		cols, lgs := maps.Clone(colors), maps.Clone(logos)
+		cols, lgs, pcs := maps.Clone(colors), maps.Clone(logos), maps.Clone(projConf)
 		type runtimeView struct {
 			Formula string `json:"formula"`
 			Kind    string `json:"kind"`
@@ -125,11 +128,12 @@ func routes() http.Handler {
 			_, err := exec.LookPath(e.Bin)
 			found[k] = err == nil
 		}
-		reply(w, http.StatusOK, map[string]any{"phpIni": globalINI(), "colors": cols, "logos": lgs, "notices": nts, "brew": brewBin != "", "runtimes": rts, "installing": busy, "installLog": blog, "engines": found, "sites": views, "proxyErrors": errs, "caTrusted": checkTrust(), "httpsPort": httpsPort, "dataDir": dataDir, "version": version, "update": upd, "updating": upding, "canUpdate": appBundle() != ""})
+		reply(w, http.StatusOK, map[string]any{"autoHosts": autoHosts(), "mail": mailState(), "phpIni": globalINI(), "colors": cols, "logos": lgs, "projects": pcs, "notices": nts, "brew": brewBin != "", "runtimes": rts, "installing": busy, "installLog": blog, "engines": found, "sites": views, "proxyErrors": errs, "caTrusted": checkTrust(), "httpsPort": httpsPort, "dataDir": dataDir, "version": version, "update": upd, "updating": upding, "canUpdate": appBundle() != ""})
 	})
 	siteRoutes(mux)
 	projectRoutes(mux)
 	systemRoutes(mux)
+	mailRoutes(mux)
 	// API запускает команды: не пускаем чужие сайты (CSRF) и подменённый Host (DNS rebinding)
 	allowed := map[string]bool{"127.0.0.1:" + strconv.Itoa(uiPort): true, "localhost:" + strconv.Itoa(uiPort): true}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
