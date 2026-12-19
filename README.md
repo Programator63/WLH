@@ -31,11 +31,17 @@ It is built in the spirit of Laravel Herd, except all of it is free: nothing is 
 
 ## Features
 
+### Projects
+
+Everything lives in projects: the sites, bots and databases of one project sit on its page and start with one button. Each project has its own color and a logo — made from its name or uploaded. The Environment tab holds shared variables and PHP settings: every site and every command in the project gets them, and a value set on the site itself wins.
+
+<p align="center"><img src="docs/screenshots/en/projects.jpg" width="820" alt="Project cards"></p>
+
 ### Sites and bots
 
-A site is a folder and a start command. For PHP and Node.js the command is filled in; for anything else (a bot, a worker, whatever) you write your own. Each site has its own domain, port and PHP or Node.js version. Settings, environment variables and the `.env` file live on the site page; `.env` can be created from `.env.example` in one click. If dependencies are not installed, WLH says so and installs them with a button: `composer install` or `npm install`.
+A site is a folder and a start command. You add one in three steps: the base (PHP, Node.js or your own command), the version, then the name and folder. For PHP and Node.js the command is filled in; for anything else (a bot, a worker, whatever) you write your own. Each site has its own domain, port and PHP or Node.js version. Settings, environment variables and the `.env` file live on the site page; `.env` can be created from `.env.example` in one click. If dependencies are not installed, WLH says so and installs them with a button: `composer install` or `npm install`. If a site crashes, it tells you why in a few words and shows the full error on click.
 
-<p align="center"><img src="docs/screenshots/en/sites.jpg" width="820" alt="Sites grouped by project"></p>
+<p align="center"><img src="docs/screenshots/en/sites.jpg" width="820" alt="Project page: sites, bots and databases"></p>
 
 ### A console instead of a terminal
 
@@ -49,6 +55,12 @@ PostgreSQL, MySQL and Redis are created and started from the app. The database p
 
 <p align="center"><img src="docs/screenshots/en/database.jpg" width="820" alt="Database page with connection examples"></p>
 
+### Mail for development
+
+WLH catches the mail your site sends: point the site's SMTP settings at `127.0.0.1:1025` and the message shows up in the Mail tab instead of a real inbox. It reads like regular mail: HTML, text, attachments, source. A new message raises a notification. Nothing leaves your computer.
+
+<p align="center"><img src="docs/screenshots/en/mail.jpg" width="820" alt="Mail: message list and an open message"></p>
+
 ### Versions without the hassle
 
 PHP, Node.js, PostgreSQL and Composer install with a button: WLH downloads them into its own folder and does not depend on what is installed on your Mac. PHP sites are served by WLH itself through PHP-FPM — no commands, no ports. One site can run PHP 8.2 and its neighbour 8.5 without getting in each other’s way. PHP settings apply to all sites or to one, and PECL extensions are installed from the version page.
@@ -57,9 +69,8 @@ PHP, Node.js, PostgreSQL and Composer install with a button: WLH downloads them 
 
 ### Also
 
-- **Projects.** Sites and databases of one project sit together and start or stop with one button. Each project has its own color and a logo — made from its name or uploaded.
 - **The motherboard.** A project is a module, sites are chips, databases are capacitors. Running parts glow, crashed ones turn red. The processor, memory and drive show the real load of your computer. You can rotate and zoom the board.
-- **Notifications.** A site crashed, an install finished, a new version is out — the message shows in the window and in the macOS Notification Center.
+- **Notifications.** A site crashed, a message arrived, an install finished, a new version is out — the message shows in the window, or in the macOS Notification Center when the window is closed.
 - **Menu bar icon.** Start or stop any site without opening the window.
 - **Updates.** The app notices a new version and installs it when you click.
 - **Two languages.** English and Russian, switched in settings.
@@ -81,8 +92,8 @@ Nobody ships ready-made MySQL and Redis for macOS — those install through [Hom
 ## First five minutes
 
 1. **Trust the certificate.** The Trust certificate button is at the top of the window — macOS asks for your password. After that the browser stops warning about local sites.
-2. **Add a site.** Sites → Add site: pick the folder, type and domain. `.localhost` domains work right away. For others (say, `shop.test`) WLH offers to add a line to `/etc/hosts`.
-3. **Start a database.** Databases → Add database, then the Connection tab — copy the lines into the site’s `.env`.
+2. **Create a project and add a site.** Projects → Create project, then Add site on its page: base, version, folder and domain. `.localhost` domains work right away. For others (say, `shop.test`) WLH offers to add a line to `/etc/hosts` — and can remember the choice.
+3. **Start a database.** Add database on the same page, then the Connection tab — copy the lines into the site’s `.env`.
 
 You can close the window: sites keep running and WLH stays in the menu bar. Quit WLH in the icon’s menu stops everything. On the next launch, whatever was running starts again.
 
@@ -92,7 +103,7 @@ You can close the window: sites keep running and WLH stays in the menu bar. Quit
 One thing only: every 6 hours it asks GitHub for the latest version number. Nothing about you or your sites is in that request. An update is downloaded only when you click the button.
 
 **Where is my data?**<br>
-In `~/.lokal` on your computer: the list of sites, certificate keys and database files. Database passwords are stored there in plain text — these are development databases, do not keep production data in them.
+In `~/.lokal` on your computer: the list of sites, certificate keys, database files and caught mail. Database passwords are stored there in plain text — these are development databases, do not keep production data in them.
 
 **Which port should a site use?**<br>
 Any port from 1024 up. Ports 80 and 443 belong to WLH itself: it takes the request by domain and passes it to the site. You never type the port in the address.
@@ -113,7 +124,7 @@ Windows and Linux versions. The PHP builds WLH downloads lack `pdo_pgsql` and `p
 You need Go 1.26+ and the Xcode command line tools.
 
 ```bash
-./build.sh 0.2.2
+./build.sh 0.5.0
 ```
 
 This produces `dist/WLH.app`, `dist/WLH.dmg` and `dist/WLH-macos.zip`. To run without packaging use `go run .`; such a build does not look for updates.
@@ -134,6 +145,7 @@ One Go package and an interface with no build step: files from `ui/` are embedde
 | `site.go`, `process.go` | sites and their processes |
 | `database.go`, `env.go`, `runtimes.go` | databases, the `.env` file, runtime downloads |
 | `console.go`, `deps.go` | commands in the site folder, dependency installs |
+| `mail.go` | local mail: receiving messages over SMTP and reading them |
 | `notices.go`, `sysload_darwin.go` | notifications, computer load for the board |
 | `server.go` | built-in server for PHP: files and FastCGI |
 | `cert.go`, `proxy.go` | certificates and the HTTPS proxy |
@@ -143,7 +155,7 @@ One Go package and an interface with no build step: files from `ui/` are embedde
 | `tray_darwin.*` | the window, menus and the macOS menu bar icon |
 | `ui/js/app.js`, `ui/js/pages/` | interface state and one file per page |
 | `ui/js/scene.js` | the board on the home screen |
-| `docs/` | the project website (GitHub Pages) and screenshots |
+| `docs/` | the project website (GitHub Pages), the brand book and screenshots |
 
 A new page is a file in `ui/js/pages/` with a render function, a line in `index.html` and a call in `render()` in `app.js`. A new API area is a `…Routes(mux)` function in its own file and a call in `routes()`.
 
@@ -162,7 +174,7 @@ The language then appears in Settings by itself. Wrap new strings in `tr("…")`
 GitHub Actions builds a release from a tag:
 
 ```bash
-git tag v0.3.0 && git push origin v0.3.0
+git tag v0.5.0 && git push origin v0.5.0
 ```
 
 A few minutes later `WLH.dmg` and `WLH-macos.zip` for Apple Silicon and Intel appear in the releases, and installed copies offer to update.
