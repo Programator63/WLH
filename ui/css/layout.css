@@ -1,0 +1,105 @@
+/* ---------- каркас и страницы ---------- */
+.top { position: fixed; left: 28px; right: 28px; top: 14px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; z-index: 3; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.top .brand { justify-self: start; }
+.top #status { justify-self: end; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 15px var(--mono); text-transform: uppercase; }
+.brand svg { width: 28px; height: 28px; }
+.brand small { font: 10px var(--mono); letter-spacing: .08em; color: var(--dim); white-space: nowrap; }
+nav { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--glass-edge); }
+nav a:not([aria-current]) { color: #BDBDBD; }
+nav a { padding: 6px 15px; border-radius: 99px; color: var(--dim); text-decoration: none; transition: background-color .25s, color .25s; }
+nav a:hover { color: var(--text); }
+nav a[aria-current] { background: var(--text); color: #000; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn { padding: 7px 15px; border-radius: 99px; background: none; border: 1px solid #3A3A3A; white-space: nowrap; transition: background-color .2s, border-color .2s, color .2s, transform .15s var(--ease); }
+a.btn { color: inherit; text-decoration: none; font-weight: 400; }
+.btn:hover { border-color: var(--text); }
+.btn:active { transform: scale(.95); }
+.btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.primary:hover { background: #FF3B45; border-color: #FF3B45; }
+.btn.danger { color: #FF6A72; }
+.btn.sm { padding: 4px 11px; font-size: 12px; }
+/* связанные кнопки — одной пилюлей */
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 99px 0 0 99px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 99px 99px 0; }
+.seg .btn:hover { position: relative; }
+/* подсказка у сайта: без рамки и подложки — красная точка, подпись как у остальных меток, кнопка рядом */
+.note { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; line-height: 1.45; color: var(--dim); }
+.note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.note .btn { flex: none; }
+.note b { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text); }
+.note.bad { color: #FF6A72; }
+.st { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+h2 .st { font-size: 13px; font-weight: 400; margin-right: 4px; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.st.starting::before { animation: blink .8s ease-in-out infinite alternate; }
+/* страница появляется плавно; скрытая недоступна ни мыши, ни клавиатуре */
+.pg { opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s, transform .4s var(--ease), visibility 0s .4s; }
+[data-page=overview] .pg[data-p=overview], [data-page=project] .pg[data-p=project], [data-page=projects] .pg[data-p=projects], [data-page=runtimes] .pg[data-p=runtimes], [data-page=dbs] .pg[data-p=dbs], [data-page=logs] .pg[data-p=logs], [data-page=settings] .pg[data-p=settings], [data-page=mail] .pg[data-p=mail], [data-page=site] .pg[data-p=site] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+#pins.pg { transform: none; }
+.page { position: fixed; top: 70px; bottom: 28px; left: 28px; right: 28px; z-index: 2; display: flex; flex-direction: column; gap: 16px; padding: 28px 32px 32px;
+  border-radius: 20px; border: 1px solid var(--glass-edge); background: var(--glass-deep); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); overflow: auto; }
+.page > * { flex: none; }
+h2 { margin: 0; font-size: 16px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.page > h2 { font: 600 20px var(--mono); text-transform: uppercase; }
+h2 .btn { font: 13px/1.45 -apple-system, system-ui, sans-serif; text-transform: none; }
+.empty { color: var(--dim); margin: 20px 0; max-width: 62ch; }
+
+/* главная: только цифры и сцена */
+.hero { position: fixed; left: 28px; bottom: 28px; z-index: 2; display: grid; gap: 14px; justify-items: start; pointer-events: none; }
+.hero > * { pointer-events: auto; }
+.hero .n { display: flex; align-items: flex-end; pointer-events: none; }
+.hero .n span:last-child { font: 30px var(--mono); color: var(--dim); margin: 0 0 4px 12px; }
+.hero dl { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 0; font: 12px var(--mono); text-transform: uppercase; }
+.hero dt { color: var(--dim); } .hero dd { margin: 0; }
+.ilog { margin: 16px 0 0; padding: 12px 14px; max-height: 220px; overflow: auto; white-space: pre-wrap; font: 12px/1.5 var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 12px; }
+.plogo { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; object-fit: cover; font: 600 10.5px var(--mono); font-style: normal; letter-spacing: .02em;
+  color: var(--c); border: 1px solid var(--line); }
+/* плитка проекта чёрно-белая, цвет проекта — только точка в углу */
+i.plogo { position: relative; color: var(--text); background: #000; }
+i.plogo::after { content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--c); }
+.big i.plogo::after { top: 6px; right: 6px; width: 7px; height: 7px; }
+img.plogo { border-color: var(--line); background: none; }
+.big .plogo { width: 48px; height: 48px; border-radius: 14px; font-size: 18px; }
+.view { position: fixed; right: 28px; bottom: 28px; z-index: 2; display: flex; gap: 6px; }
+
+/* таблицы сайтов и баз */
+/* таблица шире на отступ ячейки: текст стоит на одной линии с заголовком страницы, а подсветка строки не липнет к тексту */
+table { width: calc(100% + 24px); margin: 0 -12px; border-collapse: collapse; }
+th { text-align: left; font: 11px var(--mono); text-transform: uppercase; color: var(--dim); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+td { padding: 12px 12px; border-bottom: 1px solid var(--soft); vertical-align: middle; overflow-wrap: anywhere; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr td:first-child { border-radius: 12px 0 0 12px; } tbody tr td:last-child { border-radius: 0 12px 12px 0; }
+tbody tr { transition: background-color .2s; }
+tbody tr:hover { background: var(--soft); }
+tr.grp td { padding: 26px 12px 10px; font: 12px var(--mono); text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; }
+tbody:first-of-type tr.grp td { padding-top: 14px; }
+tr.grp .btn { font: 12px -apple-system, system-ui, sans-serif; text-transform: none; color: var(--text); }
+tr.grp:hover { background: none; }
+tr.grp .row { justify-content: space-between; }
+/* первая строка каждой ячейки — высотой с кнопку: название, порт, состояние и кнопки стоят на одной линии, с логотипом и без */
+td strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 28px; font-size: 14px; font-weight: 600; }
+td, td .st { line-height: 28px; } td small, td .note, td .btn { line-height: 1.45; }
+td .row { min-height: 28px; }
+.tag { display: inline-flex; align-items: center; gap: 7px; font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+/* логотип среды из точек */
+/* у всех логотипов одно место 30×24: широкие и высокие вписываются в него, версии рядом стоят на одной линии */
+.logo { display: inline-block; flex: none; width: 30px; height: 24px; background: no-repeat center / contain; }
+td small.url { font-family: var(--mono); font-size: 11.5px; }
+td small { display: block; font-size: 12px; color: var(--dim); }
+td:first-child { min-width: 280px; }
+td:nth-child(2), td.mono { white-space: nowrap; }
+td.grow { width: 38%; }
+h2 .seg { margin-right: auto; margin-left: 8px; }
+.seg .btn.on { background: var(--text); border-color: var(--text); color: #000; }
+td:last-child { width: 1%; }
+td .row { flex-wrap: nowrap; }
+tr:not(.grp) > td:last-child > .row { justify-content: flex-end; }
+th:last-child { text-align: right; }
+td .note { margin-top: 10px; }
+
+.err { color: #FF6A72 !important; }
+

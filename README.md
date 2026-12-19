@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" width="112" alt="WLH">
+<img src="assets/icon.svg" width="112" alt="WLH">
 
 # WLH — web local host
 
@@ -127,37 +127,38 @@ You need Go 1.26+ and the Xcode command line tools.
 ./build.sh 0.5.0
 ```
 
-This produces `dist/WLH.app`, `dist/WLH.dmg` and `dist/WLH-macos.zip`. To run without packaging use `go run .`; such a build does not look for updates.
+This produces `dist/WLH.app`, `dist/WLH.dmg` and `dist/WLH-macos.zip`. To run without packaging use `go run ./cmd/wlh`; such a build does not look for updates.
 
 To work on the interface in a browser:
 
 ```bash
-LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run .
+LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run ./cmd/wlh
 ```
 
-### Code layout
+### How the code is laid out
 
-One Go package and an interface with no build step: files from `ui/` are embedded in the binary and served as they are. Comments in the code are in Russian.
+Go code is split into packages by area; the interface lives apart and is embedded in the binary with no build step. Comments in the code are in Russian.
 
 | Where | What |
 |---|---|
-| `main.go` | startup, shared state, the window |
-| `site.go`, `process.go` | sites and their processes |
-| `database.go`, `env.go`, `runtimes.go` | databases, the `.env` file, runtime downloads |
-| `console.go`, `deps.go` | commands in the site folder, dependency installs |
-| `mail.go` | local mail: receiving messages over SMTP and reading them |
-| `notices.go`, `sysload_darwin.go` | notifications, computer load for the board |
-| `server.go` | built-in server for PHP: files and FastCGI |
-| `cert.go`, `proxy.go` | certificates and the HTTPS proxy |
-| `api*.go` | the panel's HTTP API: shared, sites, projects, the app itself |
-| `i18n.go`, `ui/lang/` | languages |
-| `update.go` | updates from GitHub releases |
-| `tray_darwin.*` | the window, menus and the macOS menu bar icon |
-| `ui/js/app.js`, `ui/js/pages/` | interface state and one file per page |
-| `ui/js/scene.js` | the board on the home screen |
+| `cmd/wlh/` | program start: wires the packages together and opens the window |
+| `internal/core/` | shared: startup settings (`settings.go`), sites, projects, processes, translations, notifications |
+| `internal/sites/` | running a site: start and stop, console, dependencies, `.env`, settings validation |
+| `internal/php/` | built-in PHP server: files, FastCGI, PHP-FPM, PHP settings |
+| `internal/runtimes/` | runtimes: versions and downloads of PHP, Node.js, PostgreSQL, Homebrew |
+| `internal/db/` | databases: preparation, main user password |
+| `internal/web/` | HTTPS proxy, certificates, `/etc/hosts` |
+| `internal/mail/` | local mail: SMTP, storage, message parsing, its API |
+| `internal/update/` | updates from GitHub releases |
+| `internal/macos/` | window, menu bar, system notifications, computer load |
+| `internal/api/` | the panel's HTTP API: `sites.go`, `projects.go`, `system.go`, `ui.go` |
+| `ui/` | interface: `index.html`, styles in `css/`, scripts in `js/` (one file per page in `js/pages/`), translations in `lang/` |
+| `assets/` | icons and installer image files |
 | `docs/` | the project website (GitHub Pages), the brand book and screenshots |
 
-A new page is a file in `ui/js/pages/` with a render function, a line in `index.html` and a call in `render()` in `app.js`. A new API area is a `…Routes(mux)` function in its own file and a call in `routes()`.
+Packages depend on each other in one direction only: `core` knows nobody, `api` and `cmd/wlh` know everyone.
+
+A new page is a file in `ui/js/pages/` with a render function, a line in `index.html` and a call in `render()` in `app.js`. A new API area is a `…Routes(mux)` function in its own file and a call in `Routes()` in `internal/api/api.go`.
 
 ### Adding a language
 

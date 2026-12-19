@@ -175,7 +175,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
     <div class="wrap">
       <span class="cap live r" data-ru="Локальный сервер для macOS">Local dev server for macOS</span>
       <h1 class="dots r" style="--i:1" aria-label="WLH — web local host">WLH<span>web local host</span></h1>
-      <p class="r" style="--i:2" data-ru="Сайты, боты и базы данных на вашем Mac. Свой домен, HTTPS и нужная версия PHP — <b>без подписок, аккаунтов и телеметрии.</b>">Sites, bots and databases on your Mac. Your own domain, HTTPS and the PHP version you need — <b>no subscriptions, accounts or telemetry.</b></p>
+      <p class="r" style="--i:2" data-ru="Сайты, боты, базы данных и почта на вашем Mac. Свой домен, HTTPS и нужная версия PHP — <b>без подписок, аккаунтов и телеметрии.</b>">Sites, bots, databases and mail on your Mac. Your own domain, HTTPS and the PHP version you need — <b>no subscriptions, accounts or telemetry.</b></p>
       <div class="row r" style="--i:3">
         <a class="btn primary" href="https://github.com/Programator63/WLH/releases/latest/download/WLH.dmg" data-ru="Скачать для macOS">Download for macOS</a>
         <a class="btn" href="https://github.com/Programator63/WLH" data-ru="Исходный код">Source code</a>
@@ -203,7 +203,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
         <p class="lead r" style="--i:2" data-ru="Проект — модуль, сайты и базы — детали на нём. Работает — светится, упало — горит красным.">A project is a module, sites and databases are the parts on it. Running parts glow, a crashed one turns red.</p>
         <p class="lead r" style="--i:3" data-ru="Процессор, память и накопитель показывают настоящую нагрузку компьютера.">The processor, memory and drive show the real load of your computer.</p>
       </div>
-      <img class="shot r zoom" style="--i:2" src="site/board.jpg" width="1280" height="800" alt="WLH home screen: a motherboard with project modules" data-ru-alt="Главный экран WLH: материнская плата с модулями проектов">
+      <img class="shot r zoom" style="--i:2" src="screenshots/en/board.jpg" width="1280" height="800" loading="lazy" alt="WLH home screen: a motherboard with project modules" data-ru-alt="Главный экран WLH: материнская плата с модулями проектов">
     </div>
     <span class="num">03</span>
   </section>
@@ -226,11 +226,12 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
   <section class="slide" id="sites">
     <div class="wrap two flip">
       <div>
-        <span class="cap r" data-ru="Сайты и боты">Sites and bots</span>
-        <h2 class="r" style="--i:1" data-ru="Всё, что запущено, на одной странице">Everything that runs, on one page</h2>
-        <p class="lead r" style="--i:2" data-ru="Сайт, бот или воркер — это папка и команда запуска. Видно порт, состояние и чего не хватает: не установлены зависимости — рядом кнопка «Установить».">A site, a bot or a worker is a folder and a start command. You see the port, the state and what is missing: if dependencies are not installed, an Install button is right there.</p>
+        <span class="cap r" data-ru="Проекты">Projects</span>
+        <h2 class="r" style="--i:1" data-ru="В проекте — его сайты, боты и базы">A project holds its sites, bots and databases</h2>
+        <p class="lead r" style="--i:2" data-ru="Открыли проект — и всё на месте: порт, состояние, запуск и остановка одной кнопкой. Общие переменные и настройки PHP задаются один раз на весь проект.">Open a project and everything is there: port, state, start and stop with one button. Shared variables and PHP settings are set once for the whole project.</p>
+        <p class="lead r" style="--i:3" data-ru="Сайт, бот или воркер добавляется в три шага: основа, версия, папка. Упал — рядом коротко написано почему.">A site, a bot or a worker is added in three steps: base, version, folder. If it crashes, the reason is spelled out next to it.</p>
       </div>
-      <img class="shot r zoom" style="--i:2" src="site/sites.jpg" width="1280" height="800" loading="lazy" alt="List of sites grouped by project" data-ru-alt="Список сайтов по проектам">
+      <img class="shot r zoom" style="--i:2" src="screenshots/en/sites.jpg" width="1280" height="800" loading="lazy" alt="Project page: sites, bots and databases" data-ru-alt="Страница проекта: сайты, боты и базы">
     </div>
     <span class="num">05</span>
   </section>
@@ -243,7 +244,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
         <p class="lead r" style="--i:2" data-ru="У каждого сайта своя версия PHP или Node.js и свои настройки. Расширения PHP ставятся тут же.">Each site has its own PHP or Node.js version and its own settings. PHP extensions are installed right here.</p>
         <p class="lead r" style="--i:3" data-ru="PostgreSQL, MySQL, Redis и MongoDB запускаются кнопкой, строки для <code>.env</code> уже готовы.">PostgreSQL, MySQL, Redis and MongoDB start with a button, and the lines for <code>.env</code> are ready.</p>
       </div>
-      <img class="shot r zoom" style="--i:2" src="site/runtimes.jpg" width="1280" height="800" loading="lazy" alt="Runtimes with installed versions" data-ru-alt="Среды с установленными версиями">
+      <img class="shot r zoom" style="--i:2" src="screenshots/en/runtimes.jpg" width="1280" height="800" loading="lazy" alt="Runtimes with installed versions" data-ru-alt="Среды с установленными версиями">
     </div>
     <span class="num">06</span>
   </section>
@@ -270,6 +271,18 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
     <span class="num">07</span>
   </section>
 
+  <section class="slide" id="mail">
+    <div class="wrap two">
+      <div>
+        <span class="cap r" data-ru="Почта">Mail</span>
+        <h2 class="r" style="--i:1" data-ru="Письма сайта приходят сюда">Your site's mail lands here</h2>
+        <p class="lead r" style="--i:2" data-ru="Укажите сайту SMTP <code>127.0.0.1:1025</code> — и WLH поймает всё, что он отправляет: HTML, текст, вложения. О каждом письме приходит уведомление, наружу ничего не уходит.">Point the site's SMTP at <code>127.0.0.1:1025</code> and WLH catches everything it sends: HTML, text, attachments. Each message raises a notification, and nothing leaves your computer.</p>
+      </div>
+      <img class="shot r zoom" style="--i:2" src="screenshots/en/mail.jpg" width="1280" height="800" loading="lazy" alt="Mail: message list and an open message" data-ru-alt="Почта: список писем и открытое письмо">
+    </div>
+    <span class="num">08</span>
+  </section>
+
   <section class="slide" id="free">
     <div class="wrap">
       <span class="cap r" data-ru="Без условий">No strings</span>
@@ -280,7 +293,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
         <div><b class="dots">1</b><span class="cap" data-ru="окно вместо трёх терминалов">window instead of three terminals</span></div>
       </div>
     </div>
-    <span class="num">08</span>
+    <span class="num">09</span>
   </section>
 
   <section class="slide" id="install">
@@ -290,7 +303,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
       <ol class="r" style="--i:2">
         <li><h3 data-ru="Скачайте образ">Download the image</h3><p data-ru="Откройте <code>WLH.dmg</code> и перетащите WLH в «Программы».">Open <code>WLH.dmg</code> and drag WLH into Applications.</p></li>
         <li><h3 data-ru="Доверьте сертификат">Trust the certificate</h3><p data-ru="Одна кнопка в программе — и браузер перестанет предупреждать о локальных сайтах.">One button in the app, and the browser stops warning about local sites.</p></li>
-        <li><h3 data-ru="Добавьте папку">Add a folder</h3><p data-ru="Выберите папку проекта, тип и домен. Сайт откроется по адресу <code>https://имя.localhost</code>.">Pick the project folder, its type and a domain. The site opens at <code>https://name.localhost</code>.</p></li>
+        <li><h3 data-ru="Добавьте сайт">Add a site</h3><p data-ru="Создайте проект, выберите основу, версию и папку. Сайт откроется по адресу <code>https://имя.localhost</code>.">Create a project, pick the base, the version and the folder. The site opens at <code>https://name.localhost</code>.</p></li>
       </ol>
       <p class="note r" style="--i:3" data-ru="Программа не подписана сертификатом Apple. При первом запуске macOS попросит подтверждение: «Системные настройки → Конфиденциальность и безопасность → Всё равно открыть».">The app is not signed with an Apple certificate. On first launch macOS asks for confirmation: System Settings → Privacy &amp; Security → Open Anyway.</p>
       <div class="row r" style="--i:4">
@@ -371,7 +384,7 @@ const nodes = [...document.querySelectorAll('[data-ru], [data-ru-alt]')];
 for (const n of nodes) { if (n.dataset.ru) n.dataset.en = n.innerHTML; if (n.dataset.ruAlt) n.dataset.enAlt = n.alt; }
 function setLang(l) {
   document.documentElement.lang = l;
-  for (const n of nodes) { if (n.dataset.ru) n.innerHTML = n.dataset[l]; if (n.dataset.ruAlt) n.alt = n.dataset[l + 'Alt']; }
+  for (const n of nodes) { if (n.dataset.ru) n.innerHTML = n.dataset[l]; if (n.dataset.ruAlt) { n.alt = n.dataset[l + 'Alt']; n.src = n.getAttribute('src').replace(/screenshots\/\w+/, 'screenshots/' + l); } }
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', b.dataset.lang === l);
   try { localStorage.wlhLang = l; } catch {}
 }

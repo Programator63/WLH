@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icon.svg" width="112" alt="WLH">
+<img src="assets/icon.svg" width="112" alt="WLH">
 
 # WLH — web local host
 
@@ -127,37 +127,38 @@ MySQL и Redis готовыми для macOS не выпускают — они 
 ./build.sh 0.5.0
 ```
 
-Получится `dist/WLH.app`, `dist/WLH.dmg` и `dist/WLH-macos.zip`. Запуск без сборки пакета — `go run .`; такая сборка не ищет обновления.
+Получится `dist/WLH.app`, `dist/WLH.dmg` и `dist/WLH-macos.zip`. Запуск без сборки пакета — `go run ./cmd/wlh`; такая сборка не ищет обновления.
 
 Для отладки интерфейса в браузере:
 
 ```bash
-LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run .
+LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run ./cmd/wlh
 ```
 
 ### Как устроен код
 
-Один пакет Go и интерфейс без сборки: файлы из `ui/` встроены в бинарник и отдаются как есть.
+Go-код разбит на пакеты по областям, интерфейс лежит отдельно и встраивается в бинарник без сборки. Комментарии в коде на русском.
 
 | Где | Что |
 |---|---|
-| `main.go` | запуск, общее состояние, окно |
-| `site.go`, `process.go` | сайты и их процессы |
-| `database.go`, `env.go`, `runtimes.go` | базы, файл `.env`, загрузка сред |
-| `console.go`, `deps.go` | команды в папке сайта, установка зависимостей |
-| `mail.go` | локальная почта: приём писем по SMTP и их чтение |
-| `notices.go`, `sysload_darwin.go` | уведомления, нагрузка компьютера для платы |
-| `server.go` | встроенный сервер для PHP: файлы и FastCGI |
-| `cert.go`, `proxy.go` | сертификаты и HTTPS-прокси |
-| `api*.go` | HTTP API панели: общее, сайты, проекты, программа |
-| `i18n.go`, `ui/lang/` | языки |
-| `update.go` | обновление из релизов GitHub |
-| `tray_darwin.*` | окно, меню и значок в строке меню macOS |
-| `ui/js/app.js`, `ui/js/pages/` | состояние интерфейса и по файлу на страницу |
-| `ui/js/scene.js` | плата на главной |
+| `cmd/wlh/` | запуск программы: собирает пакеты вместе и открывает окно |
+| `internal/core/` | общее: настройки запуска (`settings.go`), сайты, проекты, процессы, переводы, уведомления |
+| `internal/sites/` | работа сайта: запуск и остановка, консоль, зависимости, `.env`, проверка настроек |
+| `internal/php/` | встроенный сервер PHP: файлы, FastCGI, PHP-FPM, настройки PHP |
+| `internal/runtimes/` | среды: версии и загрузка PHP, Node.js, PostgreSQL, Homebrew |
+| `internal/db/` | базы данных: подготовка, пароль главного пользователя |
+| `internal/web/` | HTTPS-прокси, сертификаты, `/etc/hosts` |
+| `internal/mail/` | локальная почта: SMTP, хранение, разбор писем, её API |
+| `internal/update/` | обновление из релизов GitHub |
+| `internal/macos/` | окно, строка меню, системные уведомления, нагрузка компьютера |
+| `internal/api/` | HTTP API панели: `sites.go`, `projects.go`, `system.go`, `ui.go` |
+| `ui/` | интерфейс: `index.html`, стили в `css/`, скрипты в `js/` (по файлу на страницу в `js/pages/`), переводы в `lang/` |
+| `assets/` | иконки и файлы установочного образа |
 | `docs/` | сайт проекта (GitHub Pages), брендбук и скриншоты |
 
-Новая страница — это файл в `ui/js/pages/` с функцией отрисовки, строка в `index.html` и вызов в `render()` из `app.js`. Новый раздел API — функция `…Routes(mux)` в своём файле и вызов в `routes()`.
+Пакеты зависят друг от друга только в одну сторону: `core` не знает ни о ком, `api` и `cmd/wlh` знают обо всех.
+
+Новая страница — это файл в `ui/js/pages/` с функцией отрисовки, строка в `index.html` и вызов в `render()` из `app.js`. Новый раздел API — функция `…Routes(mux)` в своём файле и вызов в `Routes()` из `internal/api/api.go`.
 
 ### Как добавить язык
 

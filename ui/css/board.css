@@ -1,0 +1,77 @@
+/* ---------- 3D-сцена: плата — компьютер, модуль — проект, чип — сайт, конденсатор — база, резистор — бот ---------- */
+#scene { position: fixed; inset: 0; perspective: 2400px; overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; }
+#scene.drag { cursor: grabbing; }
+#world, #world * { transform-style: preserve-3d; }
+#world { position: absolute; left: 56%; top: 46%; width: 0; height: 0; will-change: transform; }
+#world > *, .b > * { position: absolute; }
+/* деталь: работает — белая; остановлена — тёмная; упала — красная */
+.b { cursor: pointer; --top: #131313; --edge: #3C3C3C; --ink: #7A7A7A;
+  animation: rise .7s var(--ease) backwards; animation-delay: calc(var(--i) * 60ms); }
+@keyframes rise { from { transform: scale3d(1, 1, .01); opacity: 0; } }
+.b.running, .b.starting { --top: #F2F2F2; --edge: #FFF; --ink: #000; }
+.b.crashed { --top: #E8202A; --edge: #FF5A62; --ink: #FFF; }
+.b .t { inset: 0; display: grid; place-items: center; border: 1px solid var(--edge); background: var(--top); color: var(--ink); font: 600 12px var(--mono);
+  transform: translateZ(var(--h)); transition: background-color .6s, border-color .6s, color .6s; }
+/* индикатор: у работающих мигает в такт модуля */
+.b .t::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .35; }
+.b.running .t::after { background: var(--c); box-shadow: 0 0 0 2px #000; opacity: 1; animation: tick var(--p) steps(1) var(--d) infinite; }
+@keyframes tick { 30% { opacity: .15; } }
+.b.hot .t { outline: 2px solid var(--red); outline-offset: 3px; }
+.b.starting .t { animation: blink .8s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: .35; } }
+/* стенки сплошные: без просветов */
+.b .s { background: #0B0B0B; border: 1px solid #262626; }
+.b .f, .b .k { left: 0; width: 100%; height: var(--h); }
+.b .l, .b .r { top: 0; height: 100%; width: var(--h); }
+.b .f { top: 100%; transform-origin: top; transform: rotateX(90deg); }
+.b .k { bottom: 100%; transform-origin: bottom; transform: rotateX(-90deg); }
+.b .r { left: 100%; transform-origin: left; transform: rotateY(-90deg); }
+.b .l { right: 100%; transform-origin: right; transform: rotateY(90deg); }
+.b .a { left: 50%; top: 50%; width: 0; height: 0; transform: translateZ(var(--h)); }
+/* чипы трёх корпусов: квадратный с ключом, длинный с выемкой, высокий с радиатором */
+.chip .t { border-radius: 3px; }
+.chip .t::before { content: ""; position: absolute; left: 7px; top: 7px; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .55; }
+.chip.so .t::before { left: 50%; top: -1px; width: 14px; margin-left: -7px; border-radius: 0 0 7px 7px; }
+.chip.hs .t::before { display: none; }
+/* процессор — сам WLH: к нему сходятся дорожки всех модулей */
+.b.fix { cursor: default; } .b.fix .t { font-size: 9px; } .b.fix .t::after { display: none; }
+.b.metal { --top: #8C8C8C; --edge: #B4B4B4; } .b.metal .s { background: #4A4A4A; border-color: #6A6A6A; }
+.b.can { --top: #2C2C2C; --edge: #7A7A7A; } .b.can .t::before { inset: 3px; border-style: solid; }
+.b.choke { --top: #1E1E1E; --edge: #5A5A5A; } .b.choke .s { background: #161616; }
+.b.atx { --top: radial-gradient(circle, #000 0 3px, transparent 3.6px) 1px 0 / 14px 13px, #2A2A2A; --edge: #5A5A5A; } .b.atx .s { background: #1C1C1C; }
+.b.res { --top: linear-gradient(var(--dir, 90deg), #9A9A9A 0 25%, #1E1E1E 25% 75%, #9A9A9A 75%); --edge: transparent; } .b.res.v { --dir: 180deg; } .b.res .s { border: 0; background: #2A2A2A; }
+.b.slot { --top: repeating-linear-gradient(180deg, #3A3A3A 0 2px, #0E0E0E 2px 6px); --edge: #6A6A6A; } .b.slot .s { background: #161616; }
+.b.coin { --top: #BDBDBD; --edge: #E6E6E6; --ink: #2A2A2A; } .b.coin .t::before { display: none; }
+/* память и накопитель: корпус светится от края на долю --f — столько занято */
+.b.hw { cursor: default; --lit: #E8E8E8; --edge: #5A5A5A; --top: linear-gradient(var(--dir, to top), var(--lit) calc(var(--f) * 100%), #141414 0); }
+.b.hw.ssd { --dir: to right; }
+.b.hw .s { background: var(--top); border-color: #3A3A3A; }
+.b.hw.ram .f, .b.hw.ram .k, .b.hw.ssd .l, .b.hw.ssd .r { background: #0B0B0B; }
+.b.hw .t::after { display: none; }
+.cpu { cursor: default; } .cpu .t { font-size: 20px; letter-spacing: .08em; }
+.chip.hs .t { background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgb(128 128 128 / .5) 5px 7px); }
+/* конденсатор: цилиндр с полосой полярности; у работающего кольцо на крышке вращается */
+.cap .t { border-radius: 50%; }
+.cap .t::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px dashed currentColor; opacity: .35; }
+.cap.running .t::before { opacity: .7; animation: spin 7s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.cap .t::after { right: calc(50% - 3px); bottom: 9px; }
+/* стенка — стопка параллельных дисков: плоскости не пересекаются, поэтому браузер не режет их друг о друга */
+.cap .c { inset: 0; border-radius: 50%; background: conic-gradient(from 200deg, #6A6A6A 0 55deg, #101010 55deg); transform: translateZ(var(--z)); }
+/* резистор: металлические контакты по краям, лежит вдоль или поперёк */
+.smd .t { border-inline: 12px solid #9A9A9A; font-size: 10px; }
+.smd .t::after { right: 3px; bottom: 3px; width: 5px; height: 5px; }
+.smd .l, .smd .r, .smd.v .f, .smd.v .k { background: #9A9A9A; border-color: #BDBDBD; }
+.smd.v .t { border-inline: 1px solid var(--edge); border-block: 12px solid #9A9A9A; }
+.smd.v .l, .smd.v .r { background: #0B0B0B; border-color: #262626; }
+.smd.sm .t { border-inline-width: 9px; }
+.veil { position: fixed; inset: 0; pointer-events: none; background: var(--bg); opacity: 0; transition: opacity .45s; }
+body:not([data-page=overview]) .veil { opacity: .5; }
+#pins { position: fixed; inset: 0; pointer-events: none; }
+/* метка здания: точка, по наведению или фокусу — подпись */
+.pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border: 0; background: none; }
+[data-page=overview] .pin { pointer-events: auto; }
+.pin b { font: 12px var(--mono); padding: 5px 10px; border-radius: 99px; background: var(--text); color: #000; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s var(--ease); }
+.pin:hover b, .pin:focus-visible b, .pin.hot b { opacity: 1; transform: none; }
+.pin::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .5); }
+

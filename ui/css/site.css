@@ -1,0 +1,25 @@
+/* логи */
+/* страница сайта: вкладки — логи, настройки, .env */
+.pane { display: none; flex: 1 1 0; min-height: 0; overflow: auto; }
+#pageSite[data-tab=logs] [data-t=logs], #pageSite[data-tab=settings] [data-t=settings], #pageSite[data-tab=conn] [data-t=conn] { display: block; }
+.code { flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; }
+.code pre { margin: 0; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+#passForm .fields { max-width: 460px; }
+#pageSite[data-tab=env] [data-t=env], #envForm { display: flex; flex-direction: column; }
+#envForm { flex: 1 1 0; min-height: 0; }
+/* форма на странице занимает всю ширину: на широком окне поля идут в две колонки, а не жмутся к левому краю */
+#siteSettings form { max-width: none; }
+@media (min-width: 1000px) {
+  #siteSettings form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; align-items: end; }
+  #siteSettings form > :is(.s1, .s2, .srv, .tune, .error, .foot) { grid-column: 1 / -1; }
+  #siteSettings .srv { display: none; grid-template-columns: 1fr 1fr; gap: 0 24px; align-items: center; }
+  #siteSettings form[data-server=php] .srv { display: grid; }
+}
+#siteSettings h2, #siteSettings [data-close] { display: none; }
+#pageSite .log { flex: 1 1 0; min-height: 140px; margin: 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #000; color: #C4C4C4; font-size: 12.5px; line-height: 1.55; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* настройки */
+.card { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; padding: 18px 0; border-bottom: 1px solid var(--soft); }
+.card > div { display: grid; gap: 8px; justify-items: start; }
+.card p { margin: 0; color: var(--dim); max-width: 62ch; }
+

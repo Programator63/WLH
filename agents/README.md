@@ -23,7 +23,7 @@ Add a new file when a topic outgrows a section (for example `signing.md`). Link 
 
 ## Project in one paragraph
 
-WLH is a macOS app that runs local sites, bots and databases behind an HTTPS proxy with a local CA. One Go package (`package main`), a native WKWebView window via cgo, and a no-build web UI in `ui/` that is embedded into the binary. The code map is in the "For developers" section of `README.md`.
+WLH is a macOS app that runs local sites, bots and databases behind an HTTPS proxy with a local CA. Go packages by area under `internal/` wired together in `cmd/wlh` (map in `gotchas.md`, "Repository layout"), a native WKWebView window via cgo, and a no-build web UI in `ui/` that is embedded into the binary. The code map is in the "For developers" section of `README.md`.
 
 ## Working in the repo
 
@@ -32,7 +32,7 @@ WLH is a macOS app that runs local sites, bots and databases behind an HTTPS pro
 - Run a throwaway instance that touches nothing real (own ports, own data dir, no window):
 
   ```bash
-  LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run .
+  LOKAL_HEADLESS=1 LOKAL_UI_PORT=7788 LOKAL_HTTP_PORT=8080 LOKAL_HTTPS_PORT=8443 LOKAL_DATA=/tmp/wlh-dev go run ./cmd/wlh
   ```
 
   Then open `http://127.0.0.1:7788`. Stop it by its own process id.

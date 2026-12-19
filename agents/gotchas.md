@@ -50,9 +50,9 @@ Releases are ad-hoc signed, not notarized. A downloaded copy must be allowed onc
 
 ## The DMG window layout is a committed Finder template
 
-`dmg/DS_Store` holds the installer window layout (size, icon positions, background reference) and `dmg/background.tiff` the picture, rendered from `dmg/background.svg`. `build.sh` only copies them, so CI needs no Finder. The template is tied to the volume name `WLH Installer` and to the path `.background/background.tiff`; change either and it must be regenerated.
+`assets/dmg/DS_Store` holds the installer window layout (size, icon positions, background reference) and `assets/dmg/background.tiff` the picture, rendered from `assets/dmg/background.svg`. `build.sh` only copies them, so CI needs no Finder. The template is tied to the volume name `WLH Installer` and to the path `.background/background.tiff`; change either and it must be regenerated.
 
-To regenerate the picture: render the SVG at 660 and 1320 px wide with `rsvg-convert` and join them with `tiffutil -cathidpicheck`. To regenerate the layout: `dmg/layout.sh path/to/WLH.app`. It drives Finder, so it runs only on a Mac with a logged-in desktop. Three things it works around: Finder silently saves nothing into an image with no free space; icon positions set before the toolbar has really gone are stored 36 px off, so the window is closed and reopened first; and the `.background` folder is visible to people who show hidden files, so it is parked below the window edge.
+To regenerate the picture: render the SVG at 660 and 1320 px wide with `rsvg-convert` and join them with `tiffutil -cathidpicheck`. To regenerate the layout: `assets/dmg/layout.sh path/to/WLH.app`. It drives Finder, so it runs only on a Mac with a logged-in desktop. Three things it works around: Finder silently saves nothing into an image with no free space; icon positions set before the toolbar has really gone are stored 36 px off, so the window is closed and reopened first; and the `.background` folder is visible to people who show hidden files, so it is parked below the window edge.
 
 Verify without a screenshot: build, mount, and ask Finder for `position of item "WLH.app"` — it should read back 170, 190.
 
@@ -93,7 +93,7 @@ Composer is an "own" runtime too (`<data>/runtimes/composer/composer.phar`, pinn
 ## Notices, site tabs, project logos
 
 - A notice has `src` (where from: "Сайт · name", "Среда · formula", "WLH"), `title` (what happened), `text` (detail) and `site` (id whose logs to open). For a failed dependency install the detail is the last output line matching `failRe`, not `exit status N`.
-- The site page tabs "PHP" and "Окружение" are sections of the one site form (`form.dataset.sec`, CSS at the end of `ui/style.css`), not separate forms: Save always posts the whole site. The new-site dialog shows only the main section.
+- The site page tabs "PHP" and "Окружение" are sections of the one site form (`form.dataset.sec`, CSS at the end of `ui/css/`), not separate forms: Save always posts the whole site. The new-site dialog shows only the main section.
 - A project logo is either initials from the name in the project colour (`plogo` in `ui/js/app.js`) or an uploaded image, downscaled in the browser to a 96×96 PNG data URL and kept in `<data>/logos.json` (`logos` map, saved by `saveColors`).
 
 ## Site console and PHP extensions
@@ -117,7 +117,7 @@ Real load: `GET /api/load` (`sysload_darwin.go`, Mach calls, no external program
 
 ## Brand book is the source of truth for look
 
-`docs/brand.html` defines the tokens (colours, three radii 99/20/8, glass, dot grid, type voices, motion, copy tone). `ui/style.css` and `docs/index.html` copy those values by hand — change the brand book first, then both. Glass (`--glass`, `--glass-deep`, `--blur`) is used on the app nav, `.page`, dialogs and toasts and on the site header; it has only been checked in Chromium, not in the WKWebView window over the 3D scene.
+`docs/brand.html` defines the tokens (colours, three radii 99/20/8, glass, dot grid, type voices, motion, copy tone). `ui/css/` and `docs/index.html` copy those values by hand — change the brand book first, then both. Glass (`--glass`, `--glass-deep`, `--blur`) is used on the app nav, `.page`, dialogs and toasts and on the site header; it has only been checked in Chromium, not in the WKWebView window over the 3D scene.
 
 ## Mail catcher (`mail.go`)
 
@@ -140,3 +140,18 @@ The `.page` panel has no max-width on purpose: its edges must stay on the same l
 There are no "Sites" / "Databases" pages any more: `#projects` is a grid of cards, `#project/<name>` is the project page (dot-matrix title, logo tile, tables built from `siteRow` / `dbRow`, tab "Environment"); `#sites` and `#dbs` redirect to `#projects`. Use `projHash(name)` for links back.
 
 A project carries shared settings in `<data>/projects.json` (`projConf`, type `projSet`): env lines and PHP ini lines. Precedence is global `php.ini` < project < site for PHP, project < site for env (`phpSettings`, `siteEnv`). They apply on the next start of a site, nothing restarts by itself. A site with an empty `Project` belongs to the project named `tr("Общий")` — `projOf` handles that.
+
+## Repository layout
+
+The code was one flat `package main` until v0.5.0 and was then split by area; older notes here name files without a folder — find them with this map.
+
+- `cmd/wlh/main.go` — wiring only: init data, start proxy and sites, serve the API, open the window.
+- `internal/core` — the leaf everyone imports: `Mu` (the one lock for all mutable state), startup settings (`settings.go`: data dir, ports, the `/etc/hosts` "remember" flag), `Site` and `Sites`, projects (`project.go`), `Proc`/`Procs` and logs, `Tr` and languages (`i18n.go`), `Notify`, JSON `Reply`/`Fail`. It imports only `ui`.
+- `internal/runtimes` (was `runtimes.go`) → `internal/php` (was `server.go`: `server.go`, `fcgi.go`, `fpm.go`, `settings.go`) → `internal/sites` (was `process.go`, `console.go`, `deps.go`, `env.go`, plus `validate.go` from `site.go`).
+- `internal/db` (was `database.go`), `internal/web` (was `cert.go`, `proxy.go`; `hosts.go`), `internal/mail` (was `mail.go`), `internal/update`, `internal/macos` (was `tray_darwin.*`, `sysload_darwin.go`), `internal/api` (was `api*.go`; `ui.go` serves the interface and `/lang.js`).
+- `ui/` — the embedded interface (`embed.go`), styles split by area in `ui/css/` and linked in cascade order from `index.html`: keep that order when adding a file.
+- `assets/` — icons and `assets/dmg/`; `docs/` — the Pages site, its pictures are `docs/screenshots/<lang>/` (shared with the README, swapped by language in `setLang`).
+
+Rules that keep it compiling: imports go one way (`core` ← `runtimes` ← `php` ← `sites`; `api` and `cmd/wlh` may import anything; nothing imports `api`). `core` reaches the macOS layer through hooks set in `internal/macos` `init` (`core.OnNotice`, `core.OnLang`) — add a hook instead of importing upward. The version is stamped with `-X github.com/Programator63/WLH/internal/core.Version=…` (`build.sh`). `ui/ui_test.go` collects translation keys from `Tr("…")` in `cmd/wlh` and `internal/*`, so keep calling it with a string literal. `.gitignore` anchors `/wlh` and `/lokal` on purpose: an unanchored `wlh` would ignore `cmd/wlh`.
+
+Known and not fixed: a console command on a site that uses a WLH-downloaded PHP does not see the PHP settings (`php -r 'echo ini_get("memory_limit")'` prints the default, `php_ini_scanned_files()` is empty); it behaved the same before the split.

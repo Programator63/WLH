@@ -1,0 +1,30 @@
+/* ---------- почта: список слева, письмо справа ---------- */
+nav a[data-n]:not([data-n=""])::after { content: attr(data-n); margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--red); color: #fff; font: 10.5px var(--mono); }
+.mail { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; }
+.mlist, .mread { min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.mlist { gap: 2px; padding-right: 4px; }
+.mlist input { margin: 0 0 8px; flex: none; }
+.mitem { flex: none; display: grid; gap: 2px; padding: 10px 12px 10px 22px; position: relative; text-align: left; border-radius: 12px; border: 1px solid transparent; background: none; color: var(--dim); }
+.mitem:hover { background: rgb(255 255 255 / .05); }
+.mitem.on { background: rgb(255 255 255 / .08); border-color: var(--glass-edge); }
+.mitem.new::before { content: ""; position: absolute; left: 9px; top: 17px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.mitem.new b, .mitem.new .msub { color: var(--text); }
+.mitem > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mtop { display: flex; justify-content: space-between; gap: 10px; }
+.mtop b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; color: #BDBDBD; }
+.mtop time { flex: none; font: 11px var(--mono); }
+.msub { color: #BDBDBD; } .msnip { font-size: 12px; }
+.mread { gap: 12px; padding: 4px 4px 4px 16px; border-left: 1px solid var(--glass-edge); }
+.mread h3 { margin: 0; font: 500 20px/1.25 -apple-system, system-ui, sans-serif; overflow-wrap: anywhere; }
+.mread > * { flex: none; } .mread .gap { flex: 1; } .mread .empty { margin: 0; }
+.mhead { display: grid; gap: 4px; }
+.mhead div { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.mread .mbody { flex: 1 1 0; min-height: 240px; width: 100%; margin: 0; border: 1px solid var(--glass-edge); border-radius: 12px; background: #000; }
+.mread .mbody.paper { background: #fff; } /* письма свёрстаны под светлый фон, как в обычной почте */
+.mread pre.mbody { padding: 14px 16px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.6; color: #C4C4C4; }
+@media (max-width: 860px) { .mail { grid-template-columns: 1fr; } .mread { border-left: 0; padding-left: 4px; } }
+body.clear #toasts { top: 12px; }
+.mform { display: grid; gap: 4px; } .mform .fields { align-items: flex-start; } .mform label { margin-bottom: 8px; }
+.mform .row { min-height: 36px; } .mform label.check { margin: 0; flex: none; }
+.mlist .empty { margin: 4px 0 0; }
+

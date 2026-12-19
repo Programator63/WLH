@@ -1,0 +1,56 @@
+/* Формы сайта и базы, среды, консоль, расширения PHP. */
+/* сайт на Apache: вместо команды — настройки сервера */
+.srv, form[data-server=php] .cmd { display: none; }
+form[data-server=php] .srv { display: block; }
+.srv textarea, .tune textarea { flex: none; min-height: 0; margin: 6px 0 0; }
+form[data-rt=node] .phpset { display: none; }
+label.check { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+label.check input { width: auto; margin: 0; accent-color: var(--red); }
+
+/* среды: плитки на точечной сетке, внутри — версии. Цветной логотип — что-то установлено, серый — нет */
+.rtgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin: 20px 0; }
+.rtcard { position: relative; display: grid; align-content: end; justify-items: start; gap: 6px; min-height: 190px; padding: 18px; text-align: left; font: inherit; color: var(--text);
+  background: radial-gradient(circle, #2A2A2A 1px, transparent 1.3px) 0 0 / 12px 12px #050505; border: 1px solid var(--line); border-radius: 20px; cursor: pointer;
+  transition: border-color .25s var(--ease), transform .25s var(--ease); }
+.rtcard:hover, .rtcard:focus-visible { border-color: var(--text); transform: translateY(-3px); }
+.rtcard .logo { position: absolute; top: 18px; left: 18px; width: 96px; height: 72px; background-position: left top; filter: grayscale(1) brightness(.7); transition: filter .25s; }
+.rtcard.on .logo, .rtcard:hover .logo { filter: none; }
+.rtcard .n { position: absolute; top: 18px; right: 18px; font: 11px var(--mono); color: var(--dim); }
+.rtcard.on .n { color: var(--red); }
+.rtcard b, .rthead b { font: 600 15px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.rtcard small { font: 12px var(--mono); color: var(--dim); }
+.rthead { display: flex; align-items: center; gap: 14px; margin: 18px 0 10px; }
+.rthead .logo { width: 60px; height: 44px; }
+.rthead b { font-size: 20px; }
+.rtset { display: grid; gap: 8px; margin-top: 28px; }
+.rtset textarea { flex: none; min-height: 0; margin: 0; }
+.rtset p { margin: 0; color: var(--dim); }
+
+/* форма сайта по частям: в «Настройках» нет полей PHP и окружения, на их вкладках — только они; новый сайт создаётся без них */
+form[data-sec=settings] .tune, form[data-sec=php] .tune label:not(.phpset), form[data-sec=vars] .phpset,
+form:is([data-sec=php], [data-sec=vars]) > :not(.tune, .error, .foot), form:is([data-sec=php], [data-sec=vars]) #deleteBtn { display: none; }
+form:is([data-sec=php], [data-sec=vars]) .tune textarea { min-height: 260px; }
+
+.who { display: flex; align-items: center; gap: 12px; }
+
+[hidden] { display: none !important; } /* правило «input { display: block }» иначе показывает скрытое поле выбора файла */
+
+/* консоль сайта: вывод с цветом и строка команды под ним */
+#pageSite[data-tab=logs] .console { display: flex; flex-direction: column; gap: 10px; overflow: visible; }
+.log > div { min-height: 1.55em; }
+.log .cmd { color: #fff; font-weight: 600; } .log .sys, .log .t { color: var(--idle); } .log .bad { color: #FF6A72; } .log .warn { color: #FFD21F; }
+.cmdline { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 14px; background: #000; }
+.cmdline:focus-within { border-color: var(--text); }
+.cmdline > span { color: var(--red); }
+.cmdline input { flex: 1; margin: 0; padding: 4px 0; border: 0; border-radius: 0; background: none; font-size: 12.5px; outline: none; }
+
+/* страница версии PHP: расширения плотной сеткой меток, под ними — строка «доставить» */
+.exts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 24px; color: var(--dim); }
+.exts > * { padding: 3px 10px; font: 11px var(--mono); color: var(--text); background: none; border: 1px solid var(--line); border-radius: 99px; }
+.exts.pick > * { color: var(--dim); border-style: dashed; cursor: pointer; } .exts.pick > *:hover { color: var(--text); border-color: var(--text); }
+.extadd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 520px; margin-top: 10px; }
+.extadd input { flex: 1; margin: 0; } .extadd p { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--dim); }
+.rthead .seg { margin-left: 8px; } .rthead small { margin-left: 4px; }
+button.tag { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+button.tag:hover { color: var(--text); } button.tag:hover .logo { filter: brightness(1.3); }
+

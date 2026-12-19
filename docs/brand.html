@@ -7,7 +7,7 @@
 <meta name="description" content="Визуальный язык WLH: точки, стекло, моно и красный сигнал.">
 <link rel="icon" href="site/icon.svg">
 <style>
-/* Токены бренда. Те же значения — в docs/index.html и ui/style.css. */
+/* Токены бренда. Те же значения — в docs/index.html и ui/css/. */
 :root {
   color-scheme: dark;
   --bg: #000; --panel: #0B0B0B; --tile: #141414; --line: #262626;
@@ -93,7 +93,7 @@ ul.rules.no li::before { background: var(--red); }
 .big { font-size: 150px; --c: var(--red); --dot: 7px; }
 
 /* стекло */
-.stage { position: relative; border-radius: var(--r-card); overflow: hidden; min-height: 460px; background: #000 url(site/board.jpg) center / cover; display: grid; gap: 14px; align-content: space-between; padding: 16px; }
+.stage { position: relative; border-radius: var(--r-card); overflow: hidden; min-height: 460px; background: #000 url(screenshots/en/board.jpg) center / cover; display: grid; gap: 14px; align-content: space-between; padding: 16px; }
 .stage .bar { justify-self: center; display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); }
 .stage .bar span { padding: 6px 15px; border-radius: var(--r-pill); font-size: 14px; color: #CFCFCF; }
 .stage .bar span.on { background: var(--text); color: #000; }
@@ -311,7 +311,7 @@ footer a { color: var(--dim); text-decoration: none; } footer a:hover { color: v
       <h3>Метки и состояния</h3>
       <div class="demo"><span class="tag">PHP 8.5</span><span class="tag inv">Сегодня</span><span class="tag"><i class="led"></i>Зависимости не установлены</span><span class="status"><i></i>Работает</span><span class="status" style="--c:var(--idle)"><i></i>Остановлен</span><span class="status" style="--c:var(--red)"><i></i>Упал</span></div>
       <h3>Поле и уведомление</h3>
-      <div class="demo" style="background:#000 url(site/board.jpg) 30% 40% / 900px"><input class="field" value="shop.localhost" aria-label="Домен">
+      <div class="demo" style="background:#000 url(screenshots/en/board.jpg) 30% 40% / 900px"><input class="field" value="shop.localhost" aria-label="Домен">
         <div class="toast glass"><span class="cap"><i class="led"></i>&nbsp; Сайт · shop</span><b>Процесс упал</b><span>Порт 9101 уже занят другой программой.</span></div></div>
       <h3>Отступы</h3>
       <p>Шкала 4 · 8 · 16 · 24 · 40 · 64. Между плитками — 8, внутри карточки — 16–24, между разделами — 40–64.</p>
